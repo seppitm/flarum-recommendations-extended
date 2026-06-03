@@ -1,26 +1,40 @@
 {
     "name": "lcoy/recommendations",
-    "description": "A Flarum extension that adds recommendation functionality",
+    "description": "A Flarum extension that adds a three-column recommendation widget (Recommended, Latest, Most Viewed) powered by FoF Forum Widgets Core",
     "keywords": [
         "flarum",
         "extension",
-        "recommendations"
+        "recommendations",
+        "widget",
+        "hotness",
+        "trending"
     ],
     "type": "flarum-extension",
     "license": "MIT",
     "require": {
-        "flarum/core": "^2.0.0",
-        "fof/forum-widgets-core": "^2.0.0"
+        "php": "^8.1",
+        "flarum/core": "^2.0",
+        "fof/forum-widgets-core": "^2.0"
+    },
+    "require-dev": {
+        "flarum/phpstan": "*"
     },
     "suggest": {
-        "fof/discussion-views": "Required for Most Viewed ranking by view count. Install to enable view tracking."
+        "fof/discussion-views": "Required for Most Viewed ranking by view count. Without it, view_count will always be 0.",
+        "fof/redis": "Redis cache driver for better caching performance. Falls back to file cache if not installed."
     },
     "authors": [
         {
             "name": "Lcoy",
-            "email": "lcoy@example.com"
+            "homepage": "https://github.com/lcoy"
         }
     ],
+    "support": {
+        "issues": "https://github.com/lcoy/flarum-recommendations/issues",
+        "source": "https://github.com/lcoy/flarum-recommendations",
+        "forum": "https://discuss.flarum.org"
+    },
+    "homepage": "https://github.com/lcoy/flarum-recommendations",
     "autoload": {
         "psr-4": {
             "Lcoy\\Recommendations\\": "src/"
@@ -35,6 +49,20 @@
                 "backgroundColor": "#e8943a",
                 "color": "#fff"
             }
+        },
+        "flarum-cli": {
+            "modules": {
+                "admin": true,
+                "forum": true,
+                "js": true,
+                "jsCommon": true,
+                "css": true,
+                "locale": true
+            }
         }
+    },
+    "scripts": {
+        "analyse:php": "@php vendor/bin/phpstan analyse",
+        "clear-cache:php": "@php flarum cache:clear"
     }
 }

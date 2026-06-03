@@ -1,6 +1,7 @@
 node_modules
 vendor
 js/dist-typings
+js/node_modules
 .DS_Store
 Thumbs.db
 *.log

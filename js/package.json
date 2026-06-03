@@ -1,6 +1,11 @@
 {
-  "private": true,
   "name": "@lcoy/flarum-recommendations",
+  "description": "Three-column recommendation widget for Flarum",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://gitee.com/lcoy/flarum-recommendations.git"
+  },
   "dependencies": {
     "@flarum/prettier-config": "^1.0.0",
     "flarum-tsconfig": "^2.0.0",
