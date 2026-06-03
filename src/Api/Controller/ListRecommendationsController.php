@@ -1,0 +1,191 @@
+<?php
+
+namespace Lcoy\Recommendations\Api\Controller;
+
+use Carbon\Carbon;
+use Flarum\Discussion\Discussion;
+use Flarum\Http\RequestUtil;
+use Flarum\Settings\SettingsRepositoryInterface;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Support\Collection;
+use Laminas\Diactoros\Response\JsonResponse;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
+use Lcoy\Recommendations\Service\HotnessCalculator;
+
+class ListRecommendationsController implements RequestHandlerInterface
+{
+    private const CANDIDATE_POOL     = 200;
+    private const CANDIDATE_MAX_DAYS = 90;
+    private const RANDOM_POOL_FACTOR = 10;
+    private const CACHE_KEY          = 'lcoy-recommendations:data';
+
+    private const DEFAULTS = [
+        'recommend_count'         => 5,
+        'recommend_gravity'       => 1.5,
+        'latest_count'            => 5,
+        'latest_days'             => 7,
+        'latest_max_participants' => 5,
+        'most_viewed_count'       => 5,
+        'most_viewed_min_views'   => 0,
+        'cache_ttl'               => 15,
+    ];
+
+    private const SELECT_COLUMNS = [
+        'id', 'title', 'slug', 'comment_count', 'participant_count',
+        'view_count', 'created_at', 'user_id',
+    ];
+
+    public function __construct(
+        protected SettingsRepositoryInterface $settings,
+        protected CacheRepository $cache,
+    ) {
+    }
+
+    public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        $actor    = RequestUtil::getActor($request);
+        $cacheTtl = max(0, (int) $this->setting('cache_ttl'));
+
+        if ($cacheTtl === 0) {
+            $data = $this->buildData($actor);
+        } else {
+            $data = $this->cache->remember(self::CACHE_KEY, $cacheTtl * 60, fn () => $this->buildData($actor));
+        }
+
+        return new JsonResponse([
+            'recommended' => $this->serializeList($data['recommended']),
+            'latest'      => $this->serializeList($data['latest']),
+            'mostViewed'  => $this->serializeList($data['mostViewed']),
+        ]);
+    }
+
+    // ============================================================
+    //  数据构建
+    // ============================================================
+
+    private function buildData($actor): array
+    {
+        $base = Discussion::query()->whereVisibleTo($actor);
+
+        return [
+            'recommended' => $this->buildRecommended($base, (int) $this->setting('recommend_count'), (float) $this->setting('recommend_gravity')),
+            'latest'      => $this->buildLatest($base, $actor, (int) $this->setting('latest_count'), (int) $this->setting('latest_days'), (int) $this->setting('latest_max_participants')),
+            'mostViewed'  => $this->buildMostViewed($base, $actor, (int) $this->setting('most_viewed_count'), (int) $this->setting('most_viewed_min_views')),
+        ];
+    }
+
+    // ============================================================
+    //  推荐栏目：热度排序 + 随机 Top-N
+    // ============================================================
+
+    private function buildRecommended($base, int $limit, float $gravity): Collection
+    {
+        $candidates = (clone $base)
+            ->where('created_at', '>=', Carbon::now()->subDays(self::CANDIDATE_MAX_DAYS))
+            ->with('user')
+            ->select(self::SELECT_COLUMNS)
+            ->limit(self::CANDIDATE_POOL)
+            ->get();
+
+        $ranked   = HotnessCalculator::rank($candidates, $gravity);
+        $topIds   = array_keys($ranked);
+        $poolSize = min(count($topIds), max($limit, $limit * self::RANDOM_POOL_FACTOR));
+        $poolIds  = array_slice($topIds, 0, $poolSize);
+
+        shuffle($poolIds);
+
+        if (empty($poolIds)) {
+            return new Collection();
+        }
+
+        $pickedIds = array_slice($poolIds, 0, $limit);
+        $positions = array_flip($pickedIds);
+
+        return $candidates->filter(fn ($d) => in_array($d->id, $pickedIds, true))
+            ->sortBy(fn ($d) => $positions[$d->id])
+            ->values();
+    }
+
+    // ============================================================
+    //  最新栏目：时间窗口内 + 低参与度，按发布时间降序
+    // ============================================================
+
+    private function buildLatest($base, $actor, int $limit, int $days, int $maxParticipants): Collection
+    {
+        return (clone $base)
+            ->where('created_at', '>=', Carbon::now()->subDays($days))
+            ->where('participant_count', '<=', $maxParticipants)
+            ->with('user')
+            ->select(self::SELECT_COLUMNS)
+            ->orderBy('created_at', 'desc')
+            ->limit($limit)
+            ->get();
+    }
+
+    // ============================================================
+    //  热门栏目：浏览量门槛 + 随机选取
+    // ============================================================
+
+    private function buildMostViewed($base, $actor, int $limit, int $minViews): Collection
+    {
+        $poolSize = max($limit, $limit * self::RANDOM_POOL_FACTOR);
+
+        $query = (clone $base)
+            ->with('user')
+            ->select(self::SELECT_COLUMNS)
+            ->orderBy('view_count', 'desc')
+            ->orderBy('created_at', 'desc')
+            ->limit($poolSize);
+
+        if ($minViews > 0) {
+            $query->where('view_count', '>=', $minViews);
+        }
+
+        $candidates = $query->get();
+
+        if ($candidates->isEmpty()) {
+            return $candidates;
+        }
+
+        return $candidates->shuffle()->take($limit)->values();
+    }
+
+    // ============================================================
+    //  辅助方法
+    // ============================================================
+
+    private function setting(string $key): string
+    {
+        $fullKey = 'lcoy-recommendations.' . $key;
+        return $this->settings->get($fullKey, (string) (self::DEFAULTS[$key] ?? ''));
+    }
+
+    private function serializeItem($discussion): array
+    {
+        $user = ($discussion->relationLoaded('user') && $discussion->user) ? $discussion->user : null;
+
+        return [
+            'id'               => $discussion->id,
+            'title'            => $discussion->title,
+            'slug'             => $discussion->slug,
+            'createdAt'        => $discussion->created_at instanceof Carbon
+                ? $discussion->created_at->toW3cString()
+                : (string) $discussion->created_at,
+            'commentCount'     => (int) $discussion->comment_count,
+            'participantCount' => (int) $discussion->participant_count,
+            'viewCount'        => (int) ($discussion->view_count ?? 0),
+            'user' => $user ? [
+                'id'          => $user->id,
+                'displayName' => $user->display_name,
+                'avatarUrl'   => $user->avatar_url,
+            ] : null,
+        ];
+    }
+
+    private function serializeList($discussions): array
+    {
+        return array_map(fn ($d) => $this->serializeItem($d), $discussions->all());
+    }
+}

@@ -1,0 +1,34 @@
+lcoy-recommendations:
+  admin:
+    settings:
+      title: 推荐设置
+      recommend_count_label: 推荐帖子展示数量
+      recommend_count_help: "推荐栏目展示条数，每次缓存过期后从高质量候选池中随机刷新（默认：5）"
+      recommend_gravity_label: 重力因子
+      recommend_gravity_help: "热度算法的时间衰减强度。值越大新帖权重越高、旧帖下沉越快。HN 默认为 1.8，本站默认为 1.5"
+      latest_count_label: 最新帖子展示数量
+      latest_count_help: "最新栏目展示条数，过滤低互动的新帖（默认：5）"
+      latest_days_label: 时间窗口（天）
+      latest_days_help: "最新栏目仅展示此天数内发布且参与者较少的帖子，用于挖掘尚待发现的新内容（默认：7）"
+      latest_max_participants_label: 最大参与人数
+      latest_max_participants_help: "最新栏目仅展示独特参与者 ≤ 此数值的帖子（默认：5）"
+      most_viewed_count_label: 热门浏览展示数量
+      most_viewed_count_help: "热门栏目展示条数。每次缓存刷新时从浏览量靠前的帖子中随机选取（默认：5）"
+      most_viewed_min_views_label: 热门浏览最低门槛
+      most_viewed_min_views_help: "浏览量需 ≥ 此数值才进入热门候选池。设 0 表示不设限，设较高值（如 500）可确保只有真正热门的帖子才被随机推荐（默认：0）"
+      cache_ttl_label: 数据刷新间隔（分钟）
+      cache_ttl_help: "前端小部件自动刷新与后端 API 缓存时长。刷新后会重新随机选取推荐和热门帖子、更新最新数据。设为 0 可关闭缓存（默认：15）"
+  forum:
+    widget:
+      title: 推荐
+      col_recommended: 推荐帖子
+      col_latest: 最新帖子
+      col_most_viewed: 热门浏览
+      load_error: "加载帖子失败，请稍后重试。"
+      empty: "暂无帖子。"
+
+core:
+  admin:
+    nav:
+      categories:
+        forum-widget: 论坛小组件

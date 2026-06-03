@@ -1,0 +1,34 @@
+lcoy-recommendations:
+  admin:
+    settings:
+      title: Recommendations Settings
+      recommend_count_label: Recommended Discussions Count
+      recommend_count_help: "How many discussions to show in the Recommended column. A new batch is randomly drawn from the quality-ranked pool whenever the cache expires (default: 5)"
+      recommend_gravity_label: Gravity Factor
+      recommend_gravity_help: "Time-decay strength for the hotness ranking algorithm. Higher values favor newer posts more aggressively. HN defaults to 1.8, ours is 1.5"
+      latest_count_label: Latest Discussions Count
+      latest_count_help: "How many discussions to show in the Latest column, filtered to low-engagement posts (default: 5)"
+      latest_days_label: Time Window (days)
+      latest_days_help: "Latest column only shows low-engagement discussions published within this many days, to surface undiscovered content (default: 7)"
+      latest_max_participants_label: Max Unique Participants
+      latest_max_participants_help: "Latest column only shows discussions with unique participants ≤ this number (default: 5)"
+      most_viewed_count_label: Most Viewed Discussions Count
+      most_viewed_count_help: "How many discussions to show in the Most Viewed column. Each cache refresh randomly picks from the top-viewed pool (default: 5)"
+      most_viewed_min_views_label: Min View Threshold
+      most_viewed_min_views_help: "Discussions must have at least this many views to enter the candidate pool. Set to 0 for no threshold, or a higher value (e.g. 500) to ensure only truly popular posts are randomized (default: 0)"
+      cache_ttl_label: Data Refresh Interval (minutes)
+      cache_ttl_help: "How often the widget auto-refreshes on the frontend and how long the API cache lasts. On refresh, recommended and most-viewed discussions are re-randomized. Set to 0 to disable caching (default: 15)"
+  forum:
+    widget:
+      title: Recommendations
+      col_recommended: Recommended
+      col_latest: Latest
+      col_most_viewed: Most Viewed
+      load_error: "Failed to load discussions. Please try again."
+      empty: "No discussions found."
+
+core:
+  admin:
+    nav:
+      categories:
+        forum-widget: Forum Widgets

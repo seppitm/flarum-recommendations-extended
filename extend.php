@@ -1,0 +1,45 @@
+<?php
+
+/*
+ * This file is part of lcoy/recommendations.
+ *
+ * Copyright (c) 2026 Lcoy.
+ *
+ * For the full copyright and license information, please view the LICENSE.md
+ * file that was distributed with this source code.
+ */
+
+namespace Lcoy\Recommendations;
+
+use Flarum\Extend;
+use Lcoy\Recommendations\Api\Controller\ListRecommendationsController;
+
+return [
+    (new Extend\Frontend('forum'))
+        ->js(__DIR__.'/js/dist/forum.js')
+        ->css(__DIR__.'/less/forum.less'),
+
+    (new Extend\Frontend('admin'))
+        ->js(__DIR__.'/js/dist/admin.js')
+        ->content(function (\Flarum\Frontend\Document $document) {
+            if (isset($document->payload['extensions']['lcoy-recommendations']['extra']['flarum-extension']['category'])) {
+                $document->payload['extensions']['lcoy-recommendations']['extra']['flarum-extension']['category'] = 'forum-widget';
+            }
+        }, 90),
+
+    new Extend\Locales(__DIR__.'/locale'),
+
+    (new Extend\Routes('api'))
+        ->get('/lcoy-recommendations', 'lcoy-recommendations.list', ListRecommendationsController::class),
+
+    (new Extend\Settings())
+        ->serializeToForum('lcoy-recommendations.cacheTtl', 'lcoy-recommendations.cache_ttl', 'intval')
+        ->default('lcoy-recommendations.recommend_count', 5)
+        ->default('lcoy-recommendations.recommend_gravity', 1.5)
+        ->default('lcoy-recommendations.latest_count', 5)
+        ->default('lcoy-recommendations.latest_days', 7)
+        ->default('lcoy-recommendations.latest_max_participants', 5)
+        ->default('lcoy-recommendations.most_viewed_count', 5)
+        ->default('lcoy-recommendations.most_viewed_min_views', 0)
+        ->default('lcoy-recommendations.cache_ttl', 15),
+];

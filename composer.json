@@ -1,0 +1,40 @@
+{
+    "name": "lcoy/recommendations",
+    "description": "A Flarum extension that adds recommendation functionality",
+    "keywords": [
+        "flarum",
+        "extension",
+        "recommendations"
+    ],
+    "type": "flarum-extension",
+    "license": "MIT",
+    "require": {
+        "flarum/core": "^2.0.0",
+        "fof/forum-widgets-core": "^2.0.0"
+    },
+    "suggest": {
+        "fof/discussion-views": "Required for Most Viewed ranking by view count. Install to enable view tracking."
+    },
+    "authors": [
+        {
+            "name": "Lcoy",
+            "email": "lcoy@example.com"
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Lcoy\\Recommendations\\": "src/"
+        }
+    },
+    "extra": {
+        "flarum-extension": {
+            "title": "Recommendations",
+            "category": "forum-widget",
+            "icon": {
+                "name": "fas fa-thumbs-up",
+                "backgroundColor": "#e8943a",
+                "color": "#fff"
+            }
+        }
+    }
+}

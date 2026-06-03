@@ -1,0 +1,201 @@
+// Recommendations Forum Styles
+
+.RecommendationsWidget {
+  .RecommendationsWidget-columns {
+    display: flex;
+    gap: 12px;
+
+    @media @phone {
+      gap: 6px;
+    }
+  }
+
+  .RecommendationsWidget-column {
+    flex: 1;
+    min-width: 0;
+  }
+
+  // ====================
+  //  栏目头部 — 移动端只显示图标
+  // ====================
+
+  .RecommendationsWidget-columnHeader {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0;
+    margin-bottom: 6px;
+    border-bottom: 2px solid var(--primary-color);
+    font-weight: bold;
+    font-size: 13px;
+    color: var(--heading-color);
+    white-space: nowrap;
+    overflow: hidden;
+
+    .icon {
+      font-size: 13px;
+      color: var(--primary-color);
+      flex-shrink: 0;
+    }
+
+    @media @phone {
+      font-size: 0;
+      gap: 0;
+      padding: 4px 0;
+      margin-bottom: 4px;
+      justify-content: center;
+
+      .icon {
+        font-size: 14px;
+      }
+    }
+  }
+
+  // ====================
+  //  列表
+  // ====================
+
+  .RecommendationsWidget-columnBody {
+    .RecommendationsWidget-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .RecommendationsWidget-item {
+      margin-bottom: 2px;
+
+      @media @phone {
+        margin-bottom: 1px;
+      }
+    }
+
+    // ====================
+    //  条目行
+    // ====================
+
+    .RecommendationsWidget-itemLink {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0;
+      text-decoration: none;
+      color: var(--text-color);
+      border-radius: 4px;
+      font-size: 13px;
+      line-height: 1.4;
+      transition: background 0.15s;
+
+      &:hover {
+        background: var(--control-bg);
+        text-decoration: none;
+      }
+
+      @media @phone {
+        gap: 4px;
+        padding: 4px 0;
+        font-size: 12px;
+        border-radius: 4px;
+      }
+
+      // 触摸设备：点击态
+      &:active {
+        @media (pointer: coarse) {
+          background: var(--control-bg);
+        }
+      }
+    }
+
+    // ====================
+    //  头像
+    // ====================
+
+    .RecommendationsWidget-avatar {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--control-bg);
+
+      &.Avatar {
+        display: inline-block;
+      }
+
+      @media @phone {
+        width: 20px;
+        height: 20px;
+      }
+    }
+
+    // ====================
+    //  标题（单行截断）
+    // ====================
+
+    .RecommendationsWidget-title {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--heading-color);
+      font-weight: 500;
+
+      @media @phone {
+        font-size: 11px;
+        font-weight: 500;
+      }
+    }
+
+    // ====================
+    //  元数据（评论数/时间/浏览数）— 移动端隐藏以节省空间
+    // ====================
+
+    .RecommendationsWidget-meta {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted-color);
+      white-space: nowrap;
+
+      .icon {
+        margin-right: 2px;
+        font-size: 11px;
+      }
+
+      @media @phone {
+        display: none;
+      }
+    }
+  }
+
+  // ====================
+  //  错误 / 空状态
+  // ====================
+
+  .RecommendationsWidget-error {
+    padding: 10px;
+    color: var(--alert-color);
+    background: var(--alert-bg);
+    border-radius: 4px;
+    font-size: 12px;
+
+    @media @phone {
+      padding: 8px;
+      font-size: 11px;
+    }
+  }
+
+  .RecommendationsWidget-empty {
+    padding: 6px 0;
+    color: var(--muted-color);
+    font-size: 12px;
+
+    @media @phone {
+      padding: 4px 0;
+      font-size: 11px;
+    }
+  }
+}
