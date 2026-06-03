@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Flarum\Discussion\Discussion;
 use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
+use Flarum\User\User;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Support\Collection;
 use Laminas\Diactoros\Response\JsonResponse;
@@ -69,10 +70,37 @@ class ListRecommendationsController implements RequestHandlerInterface
     {
         $base = Discussion::query()->whereVisibleTo($actor);
 
+        $recommended = $this->buildRecommended($base, (int) $this->setting('recommend_count'), (float) $this->setting('recommend_gravity'));
+        $latest      = $this->buildLatest($base, (int) $this->setting('latest_count'), (int) $this->setting('latest_days'), (int) $this->setting('latest_max_participants'));
+        $mostViewed  = $this->buildMostViewed($base, (int) $this->setting('most_viewed_count'), (int) $this->setting('most_viewed_min_views'));
+
+        // 合并所有 user_id，一次性批量加载用户（避免 3 次独立 with('user') 重复查询）
+        $allUserIds = $recommended->pluck('user_id')
+            ->merge($latest->pluck('user_id'))
+            ->merge($mostViewed->pluck('user_id'))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $users = !empty($allUserIds)
+            ? User::query()->whereIn('id', $allUserIds)->get()->keyBy('id')
+            : new Collection();
+
+        $setUser = function (Collection $discussions) use ($users) {
+            foreach ($discussions as $d) {
+                $d->setRelation('user', $users->get($d->user_id));
+            }
+        };
+
+        $setUser($recommended);
+        $setUser($latest);
+        $setUser($mostViewed);
+
         return [
-            'recommended' => $this->buildRecommended($base, (int) $this->setting('recommend_count'), (float) $this->setting('recommend_gravity')),
-            'latest'      => $this->buildLatest($base, $actor, (int) $this->setting('latest_count'), (int) $this->setting('latest_days'), (int) $this->setting('latest_max_participants')),
-            'mostViewed'  => $this->buildMostViewed($base, $actor, (int) $this->setting('most_viewed_count'), (int) $this->setting('most_viewed_min_views')),
+            'recommended' => $recommended,
+            'latest'      => $latest,
+            'mostViewed'  => $mostViewed,
         ];
     }
 
@@ -84,7 +112,6 @@ class ListRecommendationsController implements RequestHandlerInterface
     {
         $candidates = (clone $base)
             ->where('created_at', '>=', Carbon::now()->subDays(self::CANDIDATE_MAX_DAYS))
-            ->with('user')
             ->select(self::SELECT_COLUMNS)
             ->limit(self::CANDIDATE_POOL)
             ->get();
@@ -112,12 +139,11 @@ class ListRecommendationsController implements RequestHandlerInterface
     //  最新栏目：时间窗口内 + 低参与度，按发布时间降序
     // ============================================================
 
-    private function buildLatest($base, $actor, int $limit, int $days, int $maxParticipants): Collection
+    private function buildLatest($base, int $limit, int $days, int $maxParticipants): Collection
     {
         return (clone $base)
             ->where('created_at', '>=', Carbon::now()->subDays($days))
             ->where('participant_count', '<=', $maxParticipants)
-            ->with('user')
             ->select(self::SELECT_COLUMNS)
             ->orderBy('created_at', 'desc')
             ->limit($limit)
@@ -128,12 +154,11 @@ class ListRecommendationsController implements RequestHandlerInterface
     //  热门栏目：浏览量门槛 + 随机选取
     // ============================================================
 
-    private function buildMostViewed($base, $actor, int $limit, int $minViews): Collection
+    private function buildMostViewed($base, int $limit, int $minViews): Collection
     {
         $poolSize = max($limit, $limit * self::RANDOM_POOL_FACTOR);
 
         $query = (clone $base)
-            ->with('user')
             ->select(self::SELECT_COLUMNS)
             ->orderBy('view_count', 'desc')
             ->orderBy('created_at', 'desc')
