@@ -17,10 +17,10 @@ use Lcoy\Recommendations\Service\HotnessCalculator;
 
 class ListRecommendationsController implements RequestHandlerInterface
 {
-    private const CANDIDATE_POOL     = 200;
-    private const CANDIDATE_MAX_DAYS = 90;
-    private const RANDOM_POOL_FACTOR = 10;
-    private const CACHE_KEY          = 'lcoy-recommendations:data';
+    private const CANDIDATE_POOL     = 80;
+    private const CANDIDATE_MAX_DAYS = 60;
+    private const RANDOM_POOL_FACTOR = 3;
+    private const CACHE_KEY_PREFIX   = 'lcoy-recommendations:data';
 
     private const DEFAULTS = [
         'recommend_count'         => 5,
@@ -52,14 +52,24 @@ class ListRecommendationsController implements RequestHandlerInterface
         if ($cacheTtl === 0) {
             $data = $this->buildData($actor);
         } else {
-            $data = $this->cache->remember(self::CACHE_KEY, $cacheTtl * 60, fn () => $this->buildData($actor));
+            $cacheKey = $this->buildCacheKey($actor);
+            $data     = $this->cache->remember($cacheKey, $cacheTtl * 60, fn () => $this->buildData($actor));
         }
 
-        return new JsonResponse([
-            'recommended' => $this->serializeList($data['recommended']),
-            'latest'      => $this->serializeList($data['latest']),
-            'mostViewed'  => $this->serializeList($data['mostViewed']),
-        ]);
+        return new JsonResponse($data);
+    }
+
+    /**
+     * 根据当前用户生成隔离的缓存 key。
+     * 仅用 user_id 分组（groups 极少变动，whereVisibleTo 已做权限过滤）。
+     */
+    private function buildCacheKey($actor): string
+    {
+        if (!$actor || $actor->isGuest()) {
+            return self::CACHE_KEY_PREFIX . ':guest';
+        }
+
+        return self::CACHE_KEY_PREFIX . ':u:' . $actor->id;
     }
 
     // ============================================================
@@ -87,20 +97,17 @@ class ListRecommendationsController implements RequestHandlerInterface
             ? User::query()->whereIn('id', $allUserIds)->get()->keyBy('id')
             : new Collection();
 
-        $setUser = function (Collection $discussions) use ($users) {
-            foreach ($discussions as $d) {
+        foreach ([$recommended, $latest, $mostViewed] as $list) {
+            foreach ($list as $d) {
                 $d->setRelation('user', $users->get($d->user_id));
             }
-        };
+        }
 
-        $setUser($recommended);
-        $setUser($latest);
-        $setUser($mostViewed);
-
+        // 直接返回序列化后的数组存入缓存，缓存命中时零开销
         return [
-            'recommended' => $recommended,
-            'latest'      => $latest,
-            'mostViewed'  => $mostViewed,
+            'recommended' => $this->serializeList($recommended),
+            'latest'      => $this->serializeList($latest),
+            'mostViewed'  => $this->serializeList($mostViewed),
         ];
     }
 
@@ -113,6 +120,7 @@ class ListRecommendationsController implements RequestHandlerInterface
         $candidates = (clone $base)
             ->where('created_at', '>=', Carbon::now()->subDays(self::CANDIDATE_MAX_DAYS))
             ->select(self::SELECT_COLUMNS)
+            ->orderBy('created_at', 'desc')
             ->limit(self::CANDIDATE_POOL)
             ->get();
 

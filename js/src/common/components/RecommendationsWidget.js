@@ -37,55 +37,16 @@ export default class RecommendationsWidget extends Widget {
     this.mostViewed = [];
     this.loading = true;
     this.error = false;
-    this.pollTimer = null;
-    this.pollInterval = 15 * 60000; // 默认 15 分钟
-    this.onVisibilityChange = this.onVisibilityChange.bind(this);
   }
 
   oncreate(vnode) {
     super.oncreate(vnode);
 
-    const ttl = parseInt(app.forum.attribute('lcoy-recommendations.cacheTtl'), 10);
-    this.pollInterval = (isNaN(ttl) ? 15 : ttl) * 60000;
-    this.refresh(false);
-    this.startPolling();
-
-    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    this.refresh();
   }
 
   onremove(vnode) {
     super.onremove(vnode);
-    this.stopPolling();
-    document.removeEventListener('visibilitychange', this.onVisibilityChange);
-  }
-
-  onVisibilityChange() {
-    if (document.hidden) {
-      this.stopPolling();
-    } else {
-      this.refresh(true);
-      this.startPolling();
-    }
-  }
-
-  startPolling() {
-    this.stopPolling();
-    if (this.pollInterval > 0) {
-      const schedule = () => {
-        this.pollTimer = setTimeout(() => {
-          this.refresh(true);
-          schedule();
-        }, this.pollInterval);
-      };
-      schedule();
-    }
-  }
-
-  stopPolling() {
-    if (this.pollTimer) {
-      clearTimeout(this.pollTimer);
-      this.pollTimer = null;
-    }
   }
 
   className() {
@@ -104,12 +65,10 @@ export default class RecommendationsWidget extends Widget {
     return app.forum.attribute('apiUrl') + '/lcoy-recommendations';
   }
 
-  refresh(silent = false) {
-    if (!silent) {
-      this.loading = true;
-      m.redraw();
-    }
+  refresh() {
+    this.loading = true;
     this.error = false;
+    m.redraw();
 
     app.request({
       method: 'GET',
