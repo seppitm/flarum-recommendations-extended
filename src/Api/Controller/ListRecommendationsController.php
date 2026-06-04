@@ -72,6 +72,23 @@ class ListRecommendationsController implements RequestHandlerInterface
         return self::CACHE_KEY_PREFIX . ':u:' . $actor->id;
     }
 
+    /**
+     * 供 extend.php content 回调使用：仅从缓存读取，绝不触发构建。
+     * 返回 null 表示缓存未命中，前端自行降级到 XHR。
+     */
+    public function getFromCache(ServerRequestInterface $request): ?array
+    {
+        $actor    = RequestUtil::getActor($request);
+        $cacheTtl = max(0, (int) $this->setting('cache_ttl'));
+
+        if ($cacheTtl === 0) {
+            return null;
+        }
+
+        $cacheKey = $this->buildCacheKey($actor);
+        return $this->cache->get($cacheKey);
+    }
+
     // ============================================================
     //  数据构建
     // ============================================================

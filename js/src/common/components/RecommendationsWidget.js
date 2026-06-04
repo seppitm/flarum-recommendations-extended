@@ -32,17 +32,31 @@ export default class RecommendationsWidget extends Widget {
   oninit(vnode) {
     super.oninit(vnode);
 
-    this.recommended = [];
-    this.latest = [];
-    this.mostViewed = [];
-    this.loading = true;
+    // 优先从页面 payload 读取（缓存命中时零请求即时渲染）
+    const payload = app.forum.attribute('lcoy-recommendations-data');
+
+    if (payload) {
+      this.recommended = payload.recommended || [];
+      this.latest = payload.latest || [];
+      this.mostViewed = payload.mostViewed || [];
+      this.loading = false;
+    } else {
+      this.recommended = [];
+      this.latest = [];
+      this.mostViewed = [];
+      this.loading = true;
+    }
+
     this.error = false;
   }
 
   oncreate(vnode) {
     super.oncreate(vnode);
 
-    this.refresh();
+    // payload 未命中 → 降级到 XHR 异步加载，不阻塞首屏
+    if (this.loading) {
+      this.refresh();
+    }
   }
 
   onremove(vnode) {
@@ -66,10 +80,6 @@ export default class RecommendationsWidget extends Widget {
   }
 
   refresh() {
-    this.loading = true;
-    this.error = false;
-    m.redraw();
-
     app.request({
       method: 'GET',
       url: this.apiEndpoint(),

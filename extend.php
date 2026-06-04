@@ -17,7 +17,13 @@ use Lcoy\Recommendations\Api\Controller\ListRecommendationsController;
 return [
     (new Extend\Frontend('forum'))
         ->js(__DIR__.'/js/dist/forum.js')
-        ->css(__DIR__.'/less/forum.less'),
+        ->css(__DIR__.'/less/forum.less')
+        ->content(function (\Flarum\Frontend\Document $document, \Psr\Http\Message\ServerRequestInterface $request) {
+            $data = resolve(ListRecommendationsController::class)->getFromCache($request);
+            if ($data) {
+                $document->payload['lcoy-recommendations-data'] = $data;
+            }
+        }),
 
     (new Extend\Frontend('admin'))
         ->js(__DIR__.'/js/dist/admin.js')
