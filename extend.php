@@ -19,9 +19,15 @@ return [
         ->js(__DIR__.'/js/dist/forum.js')
         ->css(__DIR__.'/less/forum.less')
         ->content(function (\Flarum\Frontend\Document $document, \Psr\Http\Message\ServerRequestInterface $request) {
-            $data = resolve(ListRecommendationsController::class)->getFromCache($request);
-            if ($data) {
-                $document->payload['lcoy-recommendations-data'] = $data;
+            // 只在可能显示 widget 的页面注入 payload，避免在讨论详情页、
+            // 用户主页等页面无谓增加 payload 体积和一次缓存查询。
+            // Flarum 2.x: 论坛首页/标签页共用 'index' 路由。
+            $routeName = $request->getAttribute('routeName');
+            if ($routeName === 'index') {
+                $data = resolve(ListRecommendationsController::class)->getFromCache($request);
+                if ($data) {
+                    $document->payload['lcoy-recommendations-data'] = $data;
+                }
             }
         }),
 
@@ -37,6 +43,24 @@ return [
 
     (new Extend\Routes('api'))
         ->get('/lcoy-recommendations', 'lcoy-recommendations.list', ListRecommendationsController::class),
+
+    // 讨论变更时主动失效全部缓存（通过 increment 版本号实现）
+    (new Extend\Event())
+        ->listen(\Flarum\Discussion\Event\Started::class, function () {
+            resolve(ListRecommendationsController::class)->invalidateCache();
+        })
+        ->listen(\Flarum\Discussion\Event\Deleted::class, function () {
+            resolve(ListRecommendationsController::class)->invalidateCache();
+        })
+        ->listen(\Flarum\Discussion\Event\Renamed::class, function () {
+            resolve(ListRecommendationsController::class)->invalidateCache();
+        })
+        ->listen(\Flarum\Discussion\Event\Hidden::class, function () {
+            resolve(ListRecommendationsController::class)->invalidateCache();
+        })
+        ->listen(\Flarum\Discussion\Event\Restored::class, function () {
+            resolve(ListRecommendationsController::class)->invalidateCache();
+        }),
 
     (new Extend\Settings())
         ->serializeToForum('lcoy-recommendations.cacheTtl', 'lcoy-recommendations.cache_ttl', 'intval')

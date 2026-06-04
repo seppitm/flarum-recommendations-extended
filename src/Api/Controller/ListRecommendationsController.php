@@ -22,6 +22,12 @@ class ListRecommendationsController implements RequestHandlerInterface
     private const RANDOM_POOL_FACTOR = 3;
     private const CACHE_KEY_PREFIX   = 'lcoy-recommendations:data';
 
+    /**
+     * 用于主动失效缓存的版本号。当讨论发生变更时，事件监听器会 increment
+     * 该 key，使所有旧 cache key 自然失效，避免遍历删除带来的雪崩。
+     */
+    private const CACHE_VERSION_KEY  = 'lcoy-recommendations:version';
+
     private const DEFAULTS = [
         'recommend_count'         => 5,
         'recommend_gravity'       => 1.5,
@@ -61,20 +67,36 @@ class ListRecommendationsController implements RequestHandlerInterface
 
     /**
      * 根据当前用户生成隔离的缓存 key。
-     * 仅用 user_id 分组（groups 极少变动，whereVisibleTo 已做权限过滤）。
+     * 仅用 user_id 分组（groups 极少变动，whereVisibleTo 已做权限过滤），
+     * 附加版本号以支持事件驱动的主动失效。
      */
     private function buildCacheKey($actor): string
     {
+        $version = (int) $this->cacheVersion();
+
         if (!$actor || $actor->isGuest()) {
-            return self::CACHE_KEY_PREFIX . ':guest';
+            return self::CACHE_KEY_PREFIX . ':guest:v' . $version;
         }
 
-        return self::CACHE_KEY_PREFIX . ':u:' . $actor->id;
+        return self::CACHE_KEY_PREFIX . ':u:' . $actor->id . ':v' . $version;
+    }
+
+    /**
+     * 读取缓存版本号（用于 cache key 拼接）。出错时回退 0，
+     * 保证即使缓存层暂时不可用，buildCacheKey 也能正常返回稳定 key。
+     */
+    private function cacheVersion(): int
+    {
+        try {
+            return (int) ($this->cache->get(self::CACHE_VERSION_KEY) ?? 0);
+        } catch (\Throwable $e) {
+            return 0;
+        }
     }
 
     /**
      * 供 extend.php content 回调使用：仅从缓存读取，绝不触发构建。
-     * 返回 null 表示缓存未命中，前端自行降级到 XHR。
+     * 返回 null 表示缓存未命中（或缓存层异常），前端自行降级到 XHR。
      */
     public function getFromCache(ServerRequestInterface $request): ?array
     {
@@ -85,8 +107,32 @@ class ListRecommendationsController implements RequestHandlerInterface
             return null;
         }
 
-        $cacheKey = $this->buildCacheKey($actor);
-        return $this->cache->get($cacheKey);
+        try {
+            return $this->cache->get($this->buildCacheKey($actor));
+        } catch (\Throwable $e) {
+            // 缓存层（Redis/文件）异常时返回 null，让前端 XHR 兜底，
+            // 避免一个扩展的缓存故障导致整站 500。
+            return null;
+        }
+    }
+
+    /**
+     * 主动失效全部缓存：仅 increment 版本号，使所有旧 cache key
+     * 立刻失配，新请求走 buildData 重建。比逐个 forget 更轻量，
+     * 也避免遍历删除触发的雪崩。
+     *
+     * 注意：依赖缓存驱动的原子 increment（Redis/Memcached 支持）。
+     * 文件驱动下 increment 会抛异常——此处静默吞掉，缓存会随 TTL 自然过期。
+     */
+    public function invalidateCache(): void
+    {
+        try {
+            $this->cache->add(self::CACHE_VERSION_KEY, 0, 60 * 24 * 30);
+            $this->cache->increment(self::CACHE_VERSION_KEY);
+        } catch (\Throwable $e) {
+            // 文件驱动等不支持 increment 的场景下静默失败，
+            // 缓存最多保留 cache_ttl 分钟（默认 15）后自然失效。
+        }
     }
 
     // ============================================================
