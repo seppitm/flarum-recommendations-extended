@@ -44,24 +44,6 @@ return [
     (new Extend\Routes('api'))
         ->get('/lcoy-recommendations', 'lcoy-recommendations.list', ListRecommendationsController::class),
 
-    // 讨论变更时主动失效全部缓存（通过 increment 版本号实现）
-    (new Extend\Event())
-        ->listen(\Flarum\Discussion\Event\Started::class, function () {
-            resolve(ListRecommendationsController::class)->invalidateCache();
-        })
-        ->listen(\Flarum\Discussion\Event\Deleted::class, function () {
-            resolve(ListRecommendationsController::class)->invalidateCache();
-        })
-        ->listen(\Flarum\Discussion\Event\Renamed::class, function () {
-            resolve(ListRecommendationsController::class)->invalidateCache();
-        })
-        ->listen(\Flarum\Discussion\Event\Hidden::class, function () {
-            resolve(ListRecommendationsController::class)->invalidateCache();
-        })
-        ->listen(\Flarum\Discussion\Event\Restored::class, function () {
-            resolve(ListRecommendationsController::class)->invalidateCache();
-        }),
-
     (new Extend\Settings())
         ->serializeToForum('lcoy-recommendations.cacheTtl', 'lcoy-recommendations.cache_ttl', 'intval')
         ->default('lcoy-recommendations.recommend_count', 5)
