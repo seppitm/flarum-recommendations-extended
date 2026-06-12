@@ -59,10 +59,6 @@ export default class RecommendationsWidget extends Widget {
     }
   }
 
-  onremove(vnode) {
-    super.onremove(vnode);
-  }
-
   className() {
     return 'RecommendationsWidget';
   }

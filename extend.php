@@ -11,7 +11,9 @@
 
 namespace Lcoy\Recommendations;
 
+use Flarum\Discussion\Event\Started;
 use Flarum\Extend;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Lcoy\Recommendations\Api\Controller\ListRecommendationsController;
 
 return [
@@ -49,9 +51,16 @@ return [
         ->default('lcoy-recommendations.recommend_count', 5)
         ->default('lcoy-recommendations.recommend_gravity', 1.5)
         ->default('lcoy-recommendations.latest_count', 5)
-        ->default('lcoy-recommendations.latest_days', 7)
         ->default('lcoy-recommendations.latest_max_participants', 5)
         ->default('lcoy-recommendations.most_viewed_count', 5)
         ->default('lcoy-recommendations.most_viewed_min_views', 0)
         ->default('lcoy-recommendations.cache_ttl', 15),
+
+    // 新帖发布时立即清除最新栏目缓存，保证"有人发帖就更新"
+    (new Extend\Event())
+        ->listen(Started::class, function () {
+            resolve(CacheRepository::class)->forget(
+                ListRecommendationsController::CACHE_KEY_LATEST
+            );
+        }),
 ];

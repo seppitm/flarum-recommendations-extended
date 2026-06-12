@@ -20,13 +20,15 @@ class ListRecommendationsController implements RequestHandlerInterface
     private const CANDIDATE_POOL     = 80;
     private const CANDIDATE_MAX_DAYS = 60;
     private const RANDOM_POOL_FACTOR = 3;
-    private const CACHE_KEY_PREFIX   = 'lcoy-recommendations:data';
+
+    private const CACHE_KEY_RECOMMENDED = 'lcoy-recommendations:recommended';
+    public const CACHE_KEY_LATEST      = 'lcoy-recommendations:latest';
+    private const CACHE_KEY_MOST_VIEWED = 'lcoy-recommendations:most_viewed';
 
     private const DEFAULTS = [
         'recommend_count'         => 5,
         'recommend_gravity'       => 1.5,
         'latest_count'            => 5,
-        'latest_days'             => 7,
         'latest_max_participants' => 5,
         'most_viewed_count'       => 5,
         'most_viewed_min_views'   => 0,
@@ -44,96 +46,177 @@ class ListRecommendationsController implements RequestHandlerInterface
     ) {
     }
 
+    // ============================================================
+    //  请求处理
+    // ============================================================
+
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $actor    = RequestUtil::getActor($request);
-        $cacheTtl = max(0, (int) $this->setting('cache_ttl'));
+        $actor = RequestUtil::getActor($request);
+        $cfg   = $this->loadConfig();
+        $ttl   = $cfg['cache_ttl'] > 0 ? $cfg['cache_ttl'] * 60 : 0;
 
-        if ($cacheTtl === 0) {
-            $data = $this->buildData($actor);
-        } else {
-            $cacheKey = $this->buildCacheKey($actor);
-            $data     = $this->cache->remember($cacheKey, $cacheTtl * 60, fn () => $this->buildData($actor));
+        if ($ttl === 0) {
+            return new JsonResponse($this->buildAllData($actor, $cfg));
         }
 
-        return new JsonResponse($data);
-    }
+        // 三个栏目独立缓存：命中则零开销，未命中则按需构建
+        $recommended = $this->cache->remember(self::CACHE_KEY_RECOMMENDED, $ttl, fn () => $this->buildRecommendedColumn($actor, $cfg));
+        $latest      = $this->cache->remember(self::CACHE_KEY_LATEST, $ttl, fn () => $this->buildLatestColumn($actor, $cfg));
+        $mostViewed  = $this->cache->remember(self::CACHE_KEY_MOST_VIEWED, $ttl, fn () => $this->buildMostViewedColumn($actor, $cfg));
 
-    /**
-     * 根据当前用户生成隔离的缓存 key。
-     * 仅用 user_id 分组（groups 极少变动，whereVisibleTo 已做权限过滤）。
-     *
-     * 缓存通过 TTL（默认 15 分钟）自动过期，不依赖版本号主动失效。
-     * 推荐小部件不是实时 feed，15 分钟的数据延迟完全可接受。
-     */
-    private function buildCacheKey($actor): string
-    {
-        if (!$actor || $actor->isGuest()) {
-            return self::CACHE_KEY_PREFIX . ':guest';
-        }
-
-        return self::CACHE_KEY_PREFIX . ':u:' . $actor->id;
+        return new JsonResponse([
+            'recommended' => $recommended,
+            'latest'      => $latest,
+            'mostViewed'  => $mostViewed,
+        ]);
     }
 
     /**
      * 供 extend.php content 回调使用：仅从缓存读取，绝不触发构建。
-     * 返回 null 表示缓存未命中（或缓存层异常），前端自行降级到 XHR。
+     * 三个键全部命中才注入 payload，否则返回 null 让前端 XHR 兜底。
+     * 使用 store->many() 将 3 次 Redis GET 合并为 1 次 MGET。
      */
     public function getFromCache(ServerRequestInterface $request): ?array
     {
-        $actor    = RequestUtil::getActor($request);
-        $cacheTtl = max(0, (int) $this->setting('cache_ttl'));
+        $cfg = $this->loadConfig();
 
-        if ($cacheTtl === 0) {
+        if ($cfg['cache_ttl'] === 0) {
             return null;
         }
 
         try {
-            return $this->cache->get($this->buildCacheKey($actor));
+            $keys   = [self::CACHE_KEY_RECOMMENDED, self::CACHE_KEY_LATEST, self::CACHE_KEY_MOST_VIEWED];
+            $values = $this->cache->getStore()->many($keys);
+
+            $recommended = $values[self::CACHE_KEY_RECOMMENDED] ?? null;
+            $latest      = $values[self::CACHE_KEY_LATEST] ?? null;
+            $mostViewed  = $values[self::CACHE_KEY_MOST_VIEWED] ?? null;
+
+            if ($recommended === null || $latest === null || $mostViewed === null) {
+                return null;
+            }
+
+            return [
+                'recommended' => $recommended,
+                'latest'      => $latest,
+                'mostViewed'  => $mostViewed,
+            ];
         } catch (\Throwable $e) {
-            // 缓存层（Redis/文件）异常时返回 null，让前端 XHR 兜底，
-            // 避免一个扩展的缓存故障导致整站 500。
             return null;
         }
     }
 
     // ============================================================
-    //  数据构建
+    //  全量构建（ttl=0 时使用，三个栏目共享一次 whereVisibleTo + 一次用户查询）
     // ============================================================
 
-    private function buildData($actor): array
+    private function buildAllData($actor, array $cfg): array
     {
         $base = Discussion::query()->whereVisibleTo($actor);
 
-        $recommended = $this->buildRecommended($base, (int) $this->setting('recommend_count'), (float) $this->setting('recommend_gravity'));
-        $latest      = $this->buildLatest($base, (int) $this->setting('latest_count'), (int) $this->setting('latest_days'), (int) $this->setting('latest_max_participants'));
-        $mostViewed  = $this->buildMostViewed($base, (int) $this->setting('most_viewed_count'), (int) $this->setting('most_viewed_min_views'));
+        $recommended = $this->buildRecommended($base, $cfg['recommend_count'], $cfg['recommend_gravity']);
+        $latest      = $this->buildLatest($base, $cfg['latest_count'], $cfg['latest_max_participants']);
+        $mostViewed  = $this->buildMostViewed($base, $cfg['most_viewed_count'], $cfg['most_viewed_min_views']);
 
-        // 合并所有 user_id，一次性批量加载用户（避免 3 次独立 with('user') 重复查询）
-        $allUserIds = $recommended->pluck('user_id')
-            ->merge($latest->pluck('user_id'))
-            ->merge($mostViewed->pluck('user_id'))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
+        $this->eagerLoadUsersForAll($recommended, $latest, $mostViewed);
 
-        $users = !empty($allUserIds)
-            ? User::query()->whereIn('id', $allUserIds)->get()->keyBy('id')
-            : new Collection();
-
-        foreach ([$recommended, $latest, $mostViewed] as $list) {
-            foreach ($list as $d) {
-                $d->setRelation('user', $users->get($d->user_id));
-            }
-        }
-
-        // 直接返回序列化后的数组存入缓存，缓存命中时零开销
         return [
             'recommended' => $this->serializeList($recommended),
             'latest'      => $this->serializeList($latest),
             'mostViewed'  => $this->serializeList($mostViewed),
         ];
+    }
+
+    // ============================================================
+    //  单栏目构建（缓存未命中时按需构建）
+    // ============================================================
+
+    private function buildRecommendedColumn($actor, array $cfg): array
+    {
+        $base        = Discussion::query()->whereVisibleTo($actor);
+        $discussions = $this->buildRecommended($base, $cfg['recommend_count'], $cfg['recommend_gravity']);
+        $this->eagerLoadUsersForAll($discussions);
+
+        return $this->serializeList($discussions);
+    }
+
+    private function buildLatestColumn($actor, array $cfg): array
+    {
+        $base        = Discussion::query()->whereVisibleTo($actor);
+        $discussions = $this->buildLatest($base, $cfg['latest_count'], $cfg['latest_max_participants']);
+        $this->eagerLoadUsersForAll($discussions);
+
+        return $this->serializeList($discussions);
+    }
+
+    private function buildMostViewedColumn($actor, array $cfg): array
+    {
+        $base        = Discussion::query()->whereVisibleTo($actor);
+        $discussions = $this->buildMostViewed($base, $cfg['most_viewed_count'], $cfg['most_viewed_min_views']);
+        $this->eagerLoadUsersForAll($discussions);
+
+        return $this->serializeList($discussions);
+    }
+
+    // ============================================================
+    //  设置：一次读取全部，减少重复 DB/cache 查询
+    // ============================================================
+
+    private function loadConfig(): array
+    {
+        // Flarum 的 settings repository 已缓存，但 9 次单独 Key 查找仍有开销。
+        // 用一个本地 static 变量在单次请求内避免重复读取。
+        static $cfg = null;
+
+        if ($cfg !== null) {
+            return $cfg;
+        }
+
+        $cfg = [];
+        foreach (self::DEFAULTS as $key => $default) {
+            $cfg[$key] = $this->settings->get(
+                'lcoy-recommendations.' . $key,
+                (string) $default
+            );
+        }
+
+        // 数值转型（仅缓存 TTL 在下游用到，其他在 builder 里转型）
+        $cfg['cache_ttl'] = max(0, (int) $cfg['cache_ttl']);
+
+        return $cfg;
+    }
+
+    // ============================================================
+    //  批量用户预加载（合并 1-3 个 Collection 去重后一次查询）
+    // ============================================================
+
+    private function eagerLoadUsersForAll(Collection ...$lists): void
+    {
+        $allUserIds = [];
+
+        foreach ($lists as $list) {
+            foreach ($list->pluck('user_id') as $id) {
+                if ($id) {
+                    $allUserIds[$id] = true;
+                }
+            }
+        }
+
+        if (empty($allUserIds)) {
+            return;
+        }
+
+        $users = User::query()
+            ->whereIn('id', array_keys($allUserIds))
+            ->get()
+            ->keyBy('id');
+
+        foreach ($lists as $list) {
+            foreach ($list as $d) {
+                $d->setRelation('user', $users->get($d->user_id));
+            }
+        }
     }
 
     // ============================================================
@@ -169,13 +252,13 @@ class ListRecommendationsController implements RequestHandlerInterface
     }
 
     // ============================================================
-    //  最新栏目：时间窗口内 + 低参与度，按发布时间降序
+    //  最新栏目：低参与度帖子，按发布时间降序
+    //  新帖发布时通过 Started 事件主动清除缓存，保证即时更新
     // ============================================================
 
-    private function buildLatest($base, int $limit, int $days, int $maxParticipants): Collection
+    private function buildLatest($base, int $limit, int $maxParticipants): Collection
     {
         return (clone $base)
-            ->where('created_at', '>=', Carbon::now()->subDays($days))
             ->where('participant_count', '<=', $maxParticipants)
             ->select(self::SELECT_COLUMNS)
             ->orderBy('created_at', 'desc')
@@ -211,14 +294,8 @@ class ListRecommendationsController implements RequestHandlerInterface
     }
 
     // ============================================================
-    //  辅助方法
+    //  序列化
     // ============================================================
-
-    private function setting(string $key): string
-    {
-        $fullKey = 'lcoy-recommendations.' . $key;
-        return $this->settings->get($fullKey, (string) (self::DEFAULTS[$key] ?? ''));
-    }
 
     private function serializeItem($discussion): array
     {
