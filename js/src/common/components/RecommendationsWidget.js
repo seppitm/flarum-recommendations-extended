@@ -68,7 +68,7 @@ export default class RecommendationsWidget extends Widget {
   }
 
   title() {
-    return app.translator.trans('lcoy-recommendations.forum.widget.title');
+    return '';
   }
 
   apiEndpoint() {

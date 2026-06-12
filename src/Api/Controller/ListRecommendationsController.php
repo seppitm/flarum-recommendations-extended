@@ -60,7 +60,6 @@ class ListRecommendationsController implements RequestHandlerInterface
             return new JsonResponse($this->buildAllData($actor, $cfg));
         }
 
-        // 三个栏目独立缓存：命中则零开销，未命中则按需构建
         $recommended = $this->cache->remember(self::CACHE_KEY_RECOMMENDED, $ttl, fn () => $this->buildRecommendedColumn($actor, $cfg));
         $latest      = $this->cache->remember(self::CACHE_KEY_LATEST, $ttl, fn () => $this->buildLatestColumn($actor, $cfg));
         $mostViewed  = $this->cache->remember(self::CACHE_KEY_MOST_VIEWED, $ttl, fn () => $this->buildMostViewedColumn($actor, $cfg));
@@ -75,7 +74,9 @@ class ListRecommendationsController implements RequestHandlerInterface
     /**
      * 供 extend.php content 回调使用：仅从缓存读取，绝不触发构建。
      * 三个键全部命中才注入 payload，否则返回 null 让前端 XHR 兜底。
-     * 使用 store->many() 将 3 次 Redis GET 合并为 1 次 MGET。
+     *
+     * 优先使用 store->many()（一次 Redis MGET），若驱动不支持则回退到
+     * 逐条 get()，保证在文件缓存等非 Redis 环境下也正常工作。
      */
     public function getFromCache(ServerRequestInterface $request): ?array
     {
@@ -86,12 +87,19 @@ class ListRecommendationsController implements RequestHandlerInterface
         }
 
         try {
-            $keys   = [self::CACHE_KEY_RECOMMENDED, self::CACHE_KEY_LATEST, self::CACHE_KEY_MOST_VIEWED];
-            $values = $this->cache->getStore()->many($keys);
+            $store = $this->cache->getStore();
 
-            $recommended = $values[self::CACHE_KEY_RECOMMENDED] ?? null;
-            $latest      = $values[self::CACHE_KEY_LATEST] ?? null;
-            $mostViewed  = $values[self::CACHE_KEY_MOST_VIEWED] ?? null;
+            // Redis / Memcached / DynamoDB 支持批量读取 → 1 次网络往返
+            if (method_exists($store, 'many')) {
+                $values      = $store->many([self::CACHE_KEY_RECOMMENDED, self::CACHE_KEY_LATEST, self::CACHE_KEY_MOST_VIEWED]);
+                $recommended = $values[self::CACHE_KEY_RECOMMENDED] ?? null;
+                $latest      = $values[self::CACHE_KEY_LATEST] ?? null;
+                $mostViewed  = $values[self::CACHE_KEY_MOST_VIEWED] ?? null;
+            } else {
+                $recommended = $this->cache->get(self::CACHE_KEY_RECOMMENDED);
+                $latest      = $this->cache->get(self::CACHE_KEY_LATEST);
+                $mostViewed  = $this->cache->get(self::CACHE_KEY_MOST_VIEWED);
+            }
 
             if ($recommended === null || $latest === null || $mostViewed === null) {
                 return null;
@@ -108,7 +116,7 @@ class ListRecommendationsController implements RequestHandlerInterface
     }
 
     // ============================================================
-    //  全量构建（ttl=0 时使用，三个栏目共享一次 whereVisibleTo + 一次用户查询）
+    //  全量构建（ttl=0 时使用，共用 whereVisibleTo + 用户查询）
     // ============================================================
 
     private function buildAllData($actor, array $cfg): array
@@ -160,35 +168,31 @@ class ListRecommendationsController implements RequestHandlerInterface
     }
 
     // ============================================================
-    //  设置：一次读取全部，减少重复 DB/cache 查询
+    //  设置：一次读取 + 显式数值转型 + static 缓存
     // ============================================================
 
     private function loadConfig(): array
     {
-        // Flarum 的 settings repository 已缓存，但 9 次单独 Key 查找仍有开销。
-        // 用一个本地 static 变量在单次请求内避免重复读取。
         static $cfg = null;
 
         if ($cfg !== null) {
             return $cfg;
         }
 
-        $cfg = [];
         foreach (self::DEFAULTS as $key => $default) {
-            $cfg[$key] = $this->settings->get(
-                'lcoy-recommendations.' . $key,
-                (string) $default
-            );
+            $value = $this->settings->get('lcoy-recommendations.' . $key, (string) $default);
+            $cfg[$key] = match ($key) {
+                'recommend_gravity' => max(0.0, (float) $value),
+                'cache_ttl'         => max(0, (int) $value),
+                default             => max(0, (int) $value),
+            };
         }
-
-        // 数值转型（仅缓存 TTL 在下游用到，其他在 builder 里转型）
-        $cfg['cache_ttl'] = max(0, (int) $cfg['cache_ttl']);
 
         return $cfg;
     }
 
     // ============================================================
-    //  批量用户预加载（合并 1-3 个 Collection 去重后一次查询）
+    //  批量用户预加载
     // ============================================================
 
     private function eagerLoadUsersForAll(Collection ...$lists): void
@@ -225,6 +229,11 @@ class ListRecommendationsController implements RequestHandlerInterface
 
     private function buildRecommended($base, int $limit, float $gravity): Collection
     {
+        // 边界保护：防止后台误设为 0 或负数
+        if ($limit <= 0) {
+            return new Collection();
+        }
+
         $candidates = (clone $base)
             ->where('created_at', '>=', Carbon::now()->subDays(self::CANDIDATE_MAX_DAYS))
             ->select(self::SELECT_COLUMNS)
@@ -253,11 +262,14 @@ class ListRecommendationsController implements RequestHandlerInterface
 
     // ============================================================
     //  最新栏目：低参与度帖子，按发布时间降序
-    //  新帖发布时通过 Started 事件主动清除缓存，保证即时更新
     // ============================================================
 
     private function buildLatest($base, int $limit, int $maxParticipants): Collection
     {
+        if ($limit <= 0) {
+            return new Collection();
+        }
+
         return (clone $base)
             ->where('participant_count', '<=', $maxParticipants)
             ->select(self::SELECT_COLUMNS)
@@ -272,6 +284,10 @@ class ListRecommendationsController implements RequestHandlerInterface
 
     private function buildMostViewed($base, int $limit, int $minViews): Collection
     {
+        if ($limit <= 0) {
+            return new Collection();
+        }
+
         $poolSize = max($limit, $limit * self::RANDOM_POOL_FACTOR);
 
         $query = (clone $base)
