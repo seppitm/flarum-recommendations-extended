@@ -13,7 +13,6 @@ namespace Lcoy\Recommendations;
 
 use Flarum\Discussion\Event\Started;
 use Flarum\Extend;
-use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Lcoy\Recommendations\Api\Controller\ListRecommendationsController;
 
 return [
@@ -21,14 +20,16 @@ return [
         ->js(__DIR__.'/js/dist/forum.js')
         ->css(__DIR__.'/less/forum.less')
         ->content(function (\Flarum\Frontend\Document $document, \Psr\Http\Message\ServerRequestInterface $request) {
-            // 只在可能显示 widget 的页面注入 payload，避免在讨论详情页、
-            // 用户主页等页面无谓增加 payload 体积和一次缓存查询。
-            // Flarum 2.x: 论坛首页/标签页共用 'index' 路由。
+            // 仅在首页注入 payload（Flarum 2.x 首页路由名为 'default'）
             $routeName = $request->getAttribute('routeName');
-            if ($routeName === 'index') {
-                $data = resolve(ListRecommendationsController::class)->getFromCache($request);
-                if ($data) {
-                    $document->payload['lcoy-recommendations-data'] = $data;
+            if ($routeName === 'default') {
+                try {
+                    $data = resolve(ListRecommendationsController::class)->getFromCache();
+                    if ($data) {
+                        $document->payload['lcoy-recommendations-data'] = $data;
+                    }
+                } catch (\Throwable $e) {
+                    // 缓存查询失败不应阻塞页面渲染
                 }
             }
         }),
@@ -47,7 +48,6 @@ return [
         ->get('/lcoy-recommendations', 'lcoy-recommendations.list', ListRecommendationsController::class),
 
     (new Extend\Settings())
-        ->serializeToForum('lcoy-recommendations.cacheTtl', 'lcoy-recommendations.cache_ttl', 'intval')
         ->default('lcoy-recommendations.recommend_count', 5)
         ->default('lcoy-recommendations.recommend_gravity', 1.5)
         ->default('lcoy-recommendations.latest_count', 5)
@@ -59,7 +59,7 @@ return [
     // 新帖发布时立即清除最新栏目缓存，保证"有人发帖就更新"
     (new Extend\Event())
         ->listen(Started::class, function () {
-            resolve(CacheRepository::class)->forget(
+            ListRecommendationsController::cacheForget(
                 ListRecommendationsController::CACHE_KEY_LATEST
             );
         }),

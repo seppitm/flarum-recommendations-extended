@@ -15,7 +15,7 @@ export default class RecommendationsWidgetAdmin extends Widget {
   }
 
   title() {
-    return app.translator.trans('lcoy-recommendations.forum.widget.title');
+    return '';
   }
 
   content() {

@@ -48,6 +48,7 @@ export default class RecommendationsWidget extends Widget {
     }
 
     this.error = false;
+    this._refreshing = false;
   }
 
   oncreate(vnode) {
@@ -76,6 +77,9 @@ export default class RecommendationsWidget extends Widget {
   }
 
   refresh() {
+    if (this._refreshing) return;
+    this._refreshing = true;
+
     app.request({
       method: 'GET',
       url: this.apiEndpoint(),
@@ -85,25 +89,28 @@ export default class RecommendationsWidget extends Widget {
         this.latest = result.latest || [];
         this.mostViewed = result.mostViewed || [];
         this.loading = false;
+        this._refreshing = false;
         m.redraw();
       })
       .catch(() => {
         this.loading = false;
         this.error = true;
+        this._refreshing = false;
         m.redraw();
       });
   }
 
   renderItem(discussion, meta) {
     const user = discussion.user;
+    const avatarUrl = user && user.avatarUrl ? user.avatarUrl : null;
 
     return (
       <li className="RecommendationsWidget-item">
         <Link className="RecommendationsWidget-itemLink" href={app.route('discussion', { id: discussion.id, slug: discussion.slug })}>
-          {user ? (
+          {avatarUrl ? (
             <img
               className="RecommendationsWidget-avatar"
-              src={user.avatarUrl || ''}
+              src={avatarUrl}
               alt={user.displayName}
               loading="lazy"
             />

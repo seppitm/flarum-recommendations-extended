@@ -18,7 +18,6 @@ lcoy-recommendations:
       cache_ttl_help: "前端小部件自动刷新与后端 API 缓存时长。刷新后会重新随机选取推荐和热门帖子、更新最新数据。设为 0 可关闭缓存（默认：15）"
   forum:
     widget:
-      title: 推荐
       col_recommended: 推荐帖子
       col_latest: 最新帖子
       col_most_viewed: 热门浏览

@@ -4,7 +4,6 @@ namespace Lcoy\Recommendations\Api\Controller;
 
 use Carbon\Carbon;
 use Flarum\Discussion\Discussion;
-use Flarum\Http\RequestUtil;
 use Flarum\Settings\SettingsRepositoryInterface;
 use Flarum\User\User;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
@@ -52,33 +51,88 @@ class ListRecommendationsController implements RequestHandlerInterface
 
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        $actor = RequestUtil::getActor($request);
-        $cfg   = $this->loadConfig();
-        $ttl   = $cfg['cache_ttl'] > 0 ? $cfg['cache_ttl'] * 60 : 0;
+        $cfg = $this->loadConfig();
+        $ttl = $cfg['cache_ttl'] > 0 ? $cfg['cache_ttl'] * 60 : 0;
 
-        if ($ttl === 0) {
-            return new JsonResponse($this->buildAllData($actor, $cfg));
+        // 1. 批量读取缓存
+        $result = $this->batchGetCache();
+
+        // 全部命中 → 零 DB 查询直接返回
+        if ($result['recommended'] !== null && $result['latest'] !== null && $result['mostViewed'] !== null) {
+            return new JsonResponse($result);
         }
 
-        $recommended = $this->cache->remember(self::CACHE_KEY_RECOMMENDED, $ttl, fn () => $this->buildRecommendedColumn($actor, $cfg));
-        $latest      = $this->cache->remember(self::CACHE_KEY_LATEST, $ttl, fn () => $this->buildLatestColumn($actor, $cfg));
-        $mostViewed  = $this->cache->remember(self::CACHE_KEY_MOST_VIEWED, $ttl, fn () => $this->buildMostViewedColumn($actor, $cfg));
+        // 2. 公开帖子基础查询（不区分用户组，所有用户看到相同内容）
+        $base = $this->publicQuery();
 
-        return new JsonResponse([
-            'recommended' => $recommended,
-            'latest'      => $latest,
-            'mostViewed'  => $mostViewed,
-        ]);
+        // 3. 仅构建未命中的栏目
+        $collections = [];
+        if ($result['recommended'] === null) {
+            $collections['recommended'] = $this->buildRecommended($base, $cfg['recommend_count'], $cfg['recommend_gravity']);
+        }
+        if ($result['latest'] === null) {
+            $collections['latest'] = $this->buildLatest($base, $cfg['latest_count'], $cfg['latest_max_participants']);
+        }
+        if ($result['mostViewed'] === null) {
+            $collections['mostViewed'] = $this->buildMostViewed($base, $cfg['most_viewed_count'], $cfg['most_viewed_min_views']);
+        }
+
+        // 4. 批量加载用户
+        if (!empty($collections)) {
+            $this->eagerLoadUsersForAll(...array_values($collections));
+        }
+
+        // 5. 序列化 + 写缓存（ttl=0 时不缓存）
+        $cacheKeyMap = [
+            'recommended' => self::CACHE_KEY_RECOMMENDED,
+            'latest'      => self::CACHE_KEY_LATEST,
+            'mostViewed'  => self::CACHE_KEY_MOST_VIEWED,
+        ];
+
+        foreach ($collections as $key => $collection) {
+            $serialized = $this->serializeList($collection);
+            $result[$key] = $serialized;
+            if ($ttl > 0) {
+                $this->cache->put($cacheKeyMap[$key], $serialized, $ttl);
+            }
+        }
+
+        return new JsonResponse($result);
+    }
+
+    // ============================================================
+    //  缓存读写（走 Flarum 统一 cache.store，由 fof/redis 驱动）
+    // ============================================================
+
+    private function batchGetCache(): array
+    {
+        try {
+            return [
+                'recommended' => $this->cache->get(self::CACHE_KEY_RECOMMENDED),
+                'latest'      => $this->cache->get(self::CACHE_KEY_LATEST),
+                'mostViewed'  => $this->cache->get(self::CACHE_KEY_MOST_VIEWED),
+            ];
+        } catch (\Throwable $e) {
+            return ['recommended' => null, 'latest' => null, 'mostViewed' => null];
+        }
+    }
+
+    /**
+     * 供 extend.php 事件监听器调用：清除指定缓存键。
+     */
+    public static function cacheForget(string $key): void
+    {
+        try {
+            resolve(CacheRepository::class)->forget($key);
+        } catch (\Throwable $e) {
+        }
     }
 
     /**
      * 供 extend.php content 回调使用：仅从缓存读取，绝不触发构建。
      * 三个键全部命中才注入 payload，否则返回 null 让前端 XHR 兜底。
-     *
-     * 优先使用 store->many()（一次 Redis MGET），若驱动不支持则回退到
-     * 逐条 get()，保证在文件缓存等非 Redis 环境下也正常工作。
      */
-    public function getFromCache(ServerRequestInterface $request): ?array
+    public function getFromCache(): ?array
     {
         $cfg = $this->loadConfig();
 
@@ -86,98 +140,34 @@ class ListRecommendationsController implements RequestHandlerInterface
             return null;
         }
 
-        try {
-            $store = $this->cache->getStore();
+        $result = $this->batchGetCache();
 
-            // Redis / Memcached / DynamoDB 支持批量读取 → 1 次网络往返
-            if (method_exists($store, 'many')) {
-                $values      = $store->many([self::CACHE_KEY_RECOMMENDED, self::CACHE_KEY_LATEST, self::CACHE_KEY_MOST_VIEWED]);
-                $recommended = $values[self::CACHE_KEY_RECOMMENDED] ?? null;
-                $latest      = $values[self::CACHE_KEY_LATEST] ?? null;
-                $mostViewed  = $values[self::CACHE_KEY_MOST_VIEWED] ?? null;
-            } else {
-                $recommended = $this->cache->get(self::CACHE_KEY_RECOMMENDED);
-                $latest      = $this->cache->get(self::CACHE_KEY_LATEST);
-                $mostViewed  = $this->cache->get(self::CACHE_KEY_MOST_VIEWED);
-            }
-
-            if ($recommended === null || $latest === null || $mostViewed === null) {
-                return null;
-            }
-
-            return [
-                'recommended' => $recommended,
-                'latest'      => $latest,
-                'mostViewed'  => $mostViewed,
-            ];
-        } catch (\Throwable $e) {
+        if ($result['recommended'] === null || $result['latest'] === null || $result['mostViewed'] === null) {
             return null;
         }
+
+        return $result;
     }
 
     // ============================================================
-    //  全量构建（ttl=0 时使用，共用 whereVisibleTo + 用户查询）
+    //  公开帖子基础查询（不区分用户组）
     // ============================================================
 
-    private function buildAllData($actor, array $cfg): array
+    private function publicQuery()
     {
-        $base = Discussion::query()->whereVisibleTo($actor);
-
-        $recommended = $this->buildRecommended($base, $cfg['recommend_count'], $cfg['recommend_gravity']);
-        $latest      = $this->buildLatest($base, $cfg['latest_count'], $cfg['latest_max_participants']);
-        $mostViewed  = $this->buildMostViewed($base, $cfg['most_viewed_count'], $cfg['most_viewed_min_views']);
-
-        $this->eagerLoadUsersForAll($recommended, $latest, $mostViewed);
-
-        return [
-            'recommended' => $this->serializeList($recommended),
-            'latest'      => $this->serializeList($latest),
-            'mostViewed'  => $this->serializeList($mostViewed),
-        ];
+        return Discussion::query()
+            ->whereNull('hidden_at')
+            ->where('is_private', false)
+            ->where('comment_count', '>', 0);
     }
 
     // ============================================================
-    //  单栏目构建（缓存未命中时按需构建）
-    // ============================================================
-
-    private function buildRecommendedColumn($actor, array $cfg): array
-    {
-        $base        = Discussion::query()->whereVisibleTo($actor);
-        $discussions = $this->buildRecommended($base, $cfg['recommend_count'], $cfg['recommend_gravity']);
-        $this->eagerLoadUsersForAll($discussions);
-
-        return $this->serializeList($discussions);
-    }
-
-    private function buildLatestColumn($actor, array $cfg): array
-    {
-        $base        = Discussion::query()->whereVisibleTo($actor);
-        $discussions = $this->buildLatest($base, $cfg['latest_count'], $cfg['latest_max_participants']);
-        $this->eagerLoadUsersForAll($discussions);
-
-        return $this->serializeList($discussions);
-    }
-
-    private function buildMostViewedColumn($actor, array $cfg): array
-    {
-        $base        = Discussion::query()->whereVisibleTo($actor);
-        $discussions = $this->buildMostViewed($base, $cfg['most_viewed_count'], $cfg['most_viewed_min_views']);
-        $this->eagerLoadUsersForAll($discussions);
-
-        return $this->serializeList($discussions);
-    }
-
-    // ============================================================
-    //  设置：一次读取 + 显式数值转型 + static 缓存
+    //  设置：一次读取 + 显式数值转型
     // ============================================================
 
     private function loadConfig(): array
     {
-        static $cfg = null;
-
-        if ($cfg !== null) {
-            return $cfg;
-        }
+        $cfg = [];
 
         foreach (self::DEFAULTS as $key => $default) {
             $value = $this->settings->get('lcoy-recommendations.' . $key, (string) $default);
@@ -229,7 +219,6 @@ class ListRecommendationsController implements RequestHandlerInterface
 
     private function buildRecommended($base, int $limit, float $gravity): Collection
     {
-        // 边界保护：防止后台误设为 0 或负数
         if ($limit <= 0) {
             return new Collection();
         }

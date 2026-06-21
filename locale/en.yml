@@ -18,7 +18,6 @@ lcoy-recommendations:
       cache_ttl_help: "How often the widget auto-refreshes on the frontend and how long the API cache lasts. On refresh, recommended and most-viewed discussions are re-randomized. Set to 0 to disable caching (default: 15)"
   forum:
     widget:
-      title: Recommendations
       col_recommended: Recommended
       col_latest: Latest
       col_most_viewed: Most Viewed
