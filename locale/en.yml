@@ -7,9 +7,7 @@ lcoy-recommendations:
       recommend_gravity_label: Gravity Factor
       recommend_gravity_help: "Time-decay strength for the hotness ranking algorithm. Higher values favor newer posts more aggressively. HN defaults to 1.8, ours is 1.5"
       latest_count_label: Latest Discussions Count
-      latest_count_help: "How many discussions to show in the Latest column, filtered to low-engagement posts (default: 5)"
-      latest_max_participants_label: Max Unique Participants
-      latest_max_participants_help: "Latest column only shows discussions with unique participants ≤ this number (default: 5)"
+      latest_count_help: "How many discussions to show in the Latest column, ordered by creation time descending (default: 5)"
       most_viewed_count_label: Most Viewed Discussions Count
       most_viewed_count_help: "How many discussions to show in the Most Viewed column. Each cache refresh randomly picks from the top-viewed pool (default: 5)"
       most_viewed_min_views_label: Min View Threshold

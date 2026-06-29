@@ -28,7 +28,6 @@ class ListRecommendationsController implements RequestHandlerInterface
         'recommend_count'         => 5,
         'recommend_gravity'       => 1.5,
         'latest_count'            => 5,
-        'latest_max_participants' => 5,
         'most_viewed_count'       => 5,
         'most_viewed_min_views'   => 0,
         'cache_ttl'               => 15,
@@ -71,7 +70,7 @@ class ListRecommendationsController implements RequestHandlerInterface
             $collections['recommended'] = $this->buildRecommended($base, $cfg['recommend_count'], $cfg['recommend_gravity']);
         }
         if ($result['latest'] === null) {
-            $collections['latest'] = $this->buildLatest($base, $cfg['latest_count'], $cfg['latest_max_participants']);
+            $collections['latest'] = $this->buildLatest($base, $cfg['latest_count']);
         }
         if ($result['mostViewed'] === null) {
             $collections['mostViewed'] = $this->buildMostViewed($base, $cfg['most_viewed_count'], $cfg['most_viewed_min_views']);
@@ -250,17 +249,16 @@ class ListRecommendationsController implements RequestHandlerInterface
     }
 
     // ============================================================
-    //  最新栏目：低参与度帖子，按发布时间降序
+    //  最新栏目：纯粹按发布时间降序
     // ============================================================
 
-    private function buildLatest($base, int $limit, int $maxParticipants): Collection
+    private function buildLatest($base, int $limit): Collection
     {
         if ($limit <= 0) {
             return new Collection();
         }
 
         return (clone $base)
-            ->where('participant_count', '<=', $maxParticipants)
             ->select(self::SELECT_COLUMNS)
             ->orderBy('created_at', 'desc')
             ->limit($limit)

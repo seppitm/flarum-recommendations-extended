@@ -7,9 +7,7 @@ lcoy-recommendations:
       recommend_gravity_label: 重力因子
       recommend_gravity_help: "热度算法的时间衰减强度。值越大新帖权重越高、旧帖下沉越快。HN 默认为 1.8，本站默认为 1.5"
       latest_count_label: 最新帖子展示数量
-      latest_count_help: "最新栏目展示条数，过滤低互动的新帖（默认：5）"
-      latest_max_participants_label: 最大参与人数
-      latest_max_participants_help: "最新栏目仅展示独特参与者 ≤ 此数值的帖子（默认：5）"
+      latest_count_help: "最新栏目展示条数，按发布时间倒序排列（默认：5）"
       most_viewed_count_label: 热门浏览展示数量
       most_viewed_count_help: "热门栏目展示条数。每次缓存刷新时从浏览量靠前的帖子中随机选取（默认：5）"
       most_viewed_min_views_label: 热门浏览最低门槛

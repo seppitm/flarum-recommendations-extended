@@ -11,7 +11,7 @@ A Flarum 2.0 extension that adds a three-column recommendation widget to the for
 ### Features
 
 - **Recommended** — HN/Reddit hotness algorithm with stochastic sampling for diversity
-- **Latest** — Time-window filtered, low-engagement posts to surface undiscovered content
+- **Latest** — Purely ordered by creation time descending
 - **Most Viewed** — View-count ranked with configurable threshold and randomization
 
 Each item displays: **avatar + title + metadata** (comments / time / views). Clickable to the discussion page.
@@ -40,15 +40,13 @@ composer require fof/discussion-views
 
 ### Admin Settings
 
-8 configurable parameters under **Admin → Forum Widgets → Recommendations**:
+7 configurable parameters under **Admin → Forum Widgets → Recommendations**:
 
 | Setting | Default | Description |
 |---|---|---|
 | Recommended Count | 5 | Items shown in Recommended column |
 | Gravity Factor | 1.5 | Time-decay strength (higher = newer posts favored) |
 | Latest Count | 5 | Items shown in Latest column |
-| Time Window (days) | 7 | Only show posts within this many days |
-| Max Participants | 5 | Only show posts with unique participants ≤ this |
 | Most Viewed Count | 5 | Items shown in Most Viewed column |
 | Min View Threshold | 0 | Minimum views to enter candidate pool (0 = no limit) |
 | Cache TTL (minutes) | 15 | Frontend polling & backend cache interval (0 = disabled) |
@@ -92,7 +90,7 @@ MIT
 ### 功能
 
 - **推荐帖子** — HN/Reddit 热度算法 + 随机选取，兼顾质量与多样性
-- **最新帖子** — 时间窗口 + 低互动过滤，挖掘尚待发现的新内容
+- **最新帖子** — 纯粹按发布时间倒序排列
 - **热门浏览** — 浏览量门槛 + 随机选取，确保热门内容不重复
 
 每个栏目项展示：**头像 + 标题 + 元数据**（评论数 / 发布时间 / 浏览数），点击可跳转到帖子详情。
@@ -121,15 +119,13 @@ composer require fof/discussion-views
 
 ### 后台设置
 
-8 项可配置参数，位于 **后台 → 论坛小组件 → Recommendations**：
+7 项可配置参数，位于 **后台 → 论坛小组件 → Recommendations**：
 
 | 设置项 | 默认值 | 说明 |
 |---|---|---|
 | 推荐帖子展示数量 | 5 | 推荐栏目展示条数 |
 | 重力因子 | 1.5 | 热度算法时间衰减强度，值越大新帖权重越高 |
 | 最新帖子展示数量 | 5 | 最新栏目展示条数 |
-| 时间窗口（天） | 7 | 仅展示此天数内发布的帖子 |
-| 最大参与人数 | 5 | 仅展示参与者 ≤ 此值的帖子 |
 | 热门浏览展示数量 | 5 | 热门栏目展示条数 |
 | 热门浏览最低门槛 | 0 | 浏览量需 ≥ 此值才进入候选池，0 不设限 |
 | 数据刷新间隔（分钟） | 15 | 前端轮询与后端缓存时长，0 关闭缓存 |
@@ -151,7 +147,7 @@ score      = engagement / (hours + 2)^gravity
 
 **热门浏览随机化**
 
-1. 按浏览量降序取前 N×10 条（可设最低门槛过滤）
+1. 按浏览量降序取前 N×3 条（可设最低门槛过滤）
 2. shuffle 后取前 N 条
 
 ### 技术架构

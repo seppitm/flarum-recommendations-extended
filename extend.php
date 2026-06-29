@@ -51,7 +51,6 @@ return [
         ->default('lcoy-recommendations.recommend_count', 5)
         ->default('lcoy-recommendations.recommend_gravity', 1.5)
         ->default('lcoy-recommendations.latest_count', 5)
-        ->default('lcoy-recommendations.latest_max_participants', 5)
         ->default('lcoy-recommendations.most_viewed_count', 5)
         ->default('lcoy-recommendations.most_viewed_min_views', 0)
         ->default('lcoy-recommendations.cache_ttl', 15),
