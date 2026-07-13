@@ -305,15 +305,14 @@ class ListRecommendationsController implements RequestHandlerInterface
         $user = ($discussion->relationLoaded('user') && $discussion->user) ? $discussion->user : null;
 
         return [
-            'id'               => $discussion->id,
-            'title'            => $discussion->title,
-            'slug'             => $discussion->slug,
-            'createdAt'        => $discussion->created_at instanceof Carbon
+            'id'           => $discussion->id,
+            'title'        => $discussion->title,
+            'slug'         => $discussion->slug,
+            'createdAt'    => $discussion->created_at instanceof Carbon
                 ? $discussion->created_at->toW3cString()
                 : (string) $discussion->created_at,
-            'commentCount'     => (int) $discussion->comment_count,
-            'participantCount' => (int) $discussion->participant_count,
-            'viewCount'        => (int) ($discussion->view_count ?? 0),
+            'commentCount' => (int) $discussion->comment_count,
+            'viewCount'    => (int) ($discussion->view_count ?? 0),
             'user' => $user ? [
                 'id'          => $user->id,
                 'displayName' => $user->display_name,
