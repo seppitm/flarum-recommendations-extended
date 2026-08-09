@@ -21,8 +21,14 @@ class ListRecommendationsController implements RequestHandlerInterface
     private const RANDOM_POOL_FACTOR = 3;
 
     private const CACHE_KEY_RECOMMENDED = 'lcoy-recommendations:recommended';
-    public const CACHE_KEY_LATEST      = 'lcoy-recommendations:latest';
+    public const CACHE_KEY_LATEST       = 'lcoy-recommendations:latest';
     private const CACHE_KEY_MOST_VIEWED = 'lcoy-recommendations:most_viewed';
+
+    private const CACHE_KEY_MAP = [
+        'recommended' => self::CACHE_KEY_RECOMMENDED,
+        'latest'      => self::CACHE_KEY_LATEST,
+        'mostViewed'  => self::CACHE_KEY_MOST_VIEWED,
+    ];
 
     private const DEFAULTS = [
         'recommend_count'         => 5,
@@ -53,8 +59,8 @@ class ListRecommendationsController implements RequestHandlerInterface
         $cfg = $this->loadConfig();
         $ttl = $cfg['cache_ttl'] > 0 ? $cfg['cache_ttl'] * 60 : 0;
 
-        // 1. 批量读取缓存
-        $result = $this->batchGetCache();
+        // 1. 批量读取缓存；缓存关闭（ttl=0）时视为全部未命中，绝不返回陈旧数据
+        $result = $ttl > 0 ? $this->batchGetCache() : ['recommended' => null, 'latest' => null, 'mostViewed' => null];
 
         // 全部命中 → 零 DB 查询直接返回
         if ($result['recommended'] !== null && $result['latest'] !== null && $result['mostViewed'] !== null) {
@@ -81,18 +87,12 @@ class ListRecommendationsController implements RequestHandlerInterface
             $this->eagerLoadUsersForAll(...array_values($collections));
         }
 
-        // 5. 序列化 + 写缓存（ttl=0 时不缓存）
-        $cacheKeyMap = [
-            'recommended' => self::CACHE_KEY_RECOMMENDED,
-            'latest'      => self::CACHE_KEY_LATEST,
-            'mostViewed'  => self::CACHE_KEY_MOST_VIEWED,
-        ];
-
+        // 5. 序列化 + 写缓存（ttl=0 时不写）
         foreach ($collections as $key => $collection) {
             $serialized = $this->serializeList($collection);
             $result[$key] = $serialized;
             if ($ttl > 0) {
-                $this->cache->put($cacheKeyMap[$key], $serialized, $ttl);
+                $this->cache->put(self::CACHE_KEY_MAP[$key], $serialized, $ttl);
             }
         }
 
@@ -202,7 +202,7 @@ class ListRecommendationsController implements RequestHandlerInterface
 
         $users = User::query()
             ->whereIn('id', array_keys($allUserIds))
-            ->get()
+            ->get(['id', 'display_name', 'avatar_url'])
             ->keyBy('id');
 
         foreach ($lists as $list) {
@@ -231,7 +231,7 @@ class ListRecommendationsController implements RequestHandlerInterface
 
         $ranked   = HotnessCalculator::rank($candidates, $gravity);
         $topIds   = array_keys($ranked);
-        $poolSize = min(count($topIds), max($limit, $limit * self::RANDOM_POOL_FACTOR));
+        $poolSize = min(count($topIds), $limit * self::RANDOM_POOL_FACTOR);
         $poolIds  = array_slice($topIds, 0, $poolSize);
 
         shuffle($poolIds);
@@ -243,7 +243,7 @@ class ListRecommendationsController implements RequestHandlerInterface
         $pickedIds = array_slice($poolIds, 0, $limit);
         $positions = array_flip($pickedIds);
 
-        return $candidates->filter(fn ($d) => in_array($d->id, $pickedIds, true))
+        return $candidates->filter(fn ($d) => isset($positions[$d->id]))
             ->sortBy(fn ($d) => $positions[$d->id])
             ->values();
     }
@@ -275,13 +275,11 @@ class ListRecommendationsController implements RequestHandlerInterface
             return new Collection();
         }
 
-        $poolSize = max($limit, $limit * self::RANDOM_POOL_FACTOR);
-
         $query = (clone $base)
             ->select(self::SELECT_COLUMNS)
             ->orderBy('view_count', 'desc')
             ->orderBy('created_at', 'desc')
-            ->limit($poolSize);
+            ->limit($limit * self::RANDOM_POOL_FACTOR);
 
         if ($minViews > 0) {
             $query->where('view_count', '>=', $minViews);
