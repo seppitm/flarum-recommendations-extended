@@ -106,10 +106,17 @@ class ListRecommendationsController implements RequestHandlerInterface
     private function batchGetCache(): array
     {
         try {
+            // 一次 MGET 批量读取三个键，减少 Redis 网络往返
+            $values = $this->cache->getMultiple([
+                self::CACHE_KEY_RECOMMENDED,
+                self::CACHE_KEY_LATEST,
+                self::CACHE_KEY_MOST_VIEWED,
+            ]);
+
             return [
-                'recommended' => $this->cache->get(self::CACHE_KEY_RECOMMENDED),
-                'latest'      => $this->cache->get(self::CACHE_KEY_LATEST),
-                'mostViewed'  => $this->cache->get(self::CACHE_KEY_MOST_VIEWED),
+                'recommended' => $values[self::CACHE_KEY_RECOMMENDED] ?? null,
+                'latest'      => $values[self::CACHE_KEY_LATEST] ?? null,
+                'mostViewed'  => $values[self::CACHE_KEY_MOST_VIEWED] ?? null,
             ];
         } catch (\Throwable $e) {
             return ['recommended' => null, 'latest' => null, 'mostViewed' => null];
