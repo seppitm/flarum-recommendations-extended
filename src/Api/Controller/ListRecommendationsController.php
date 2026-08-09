@@ -202,7 +202,7 @@ class ListRecommendationsController implements RequestHandlerInterface
 
         $users = User::query()
             ->whereIn('id', array_keys($allUserIds))
-            ->get(['id', 'display_name', 'avatar_url'])
+            ->get()
             ->keyBy('id');
 
         foreach ($lists as $list) {
