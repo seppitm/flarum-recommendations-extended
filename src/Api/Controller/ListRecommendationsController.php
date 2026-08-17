@@ -179,7 +179,6 @@ class ListRecommendationsController implements RequestHandlerInterface
             $value = $this->settings->get('lcoy-recommendations.' . $key, (string) $default);
             $cfg[$key] = match ($key) {
                 'recommend_gravity' => max(0.0, (float) $value),
-                'cache_ttl'         => max(0, (int) $value),
                 default             => max(0, (int) $value),
             };
         }

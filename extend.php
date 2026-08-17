@@ -35,12 +35,7 @@ return [
         }),
 
     (new Extend\Frontend('admin'))
-        ->js(__DIR__.'/js/dist/admin.js')
-        ->content(function (\Flarum\Frontend\Document $document) {
-            if (isset($document->payload['extensions']['lcoy-recommendations']['extra']['flarum-extension']['category'])) {
-                $document->payload['extensions']['lcoy-recommendations']['extra']['flarum-extension']['category'] = 'forum-widget';
-            }
-        }, 90),
+        ->js(__DIR__.'/js/dist/admin.js'),
 
     new Extend\Locales(__DIR__.'/locale'),
 
