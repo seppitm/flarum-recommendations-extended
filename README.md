@@ -40,7 +40,7 @@ composer require fof/discussion-views
 
 ### Admin Settings
 
-7 configurable parameters under **Admin → Forum Widgets → Recommendations**:
+6 configurable parameters under **Admin → Forum Widgets → Recommendations**:
 
 | Setting | Default | Description |
 |---|---|---|
@@ -61,19 +61,19 @@ hours      = max(1, hours since creation)
 score      = engagement / (hours + 2)^gravity
 ```
 
-1. Fetch top 200 candidates from the last 90 days
+1. Fetch top 80 candidates from the last 60 days
 2. Rank by hotness score
-3. Take top N×10 as the random pool
+3. Take top N×3 as the random pool
 4. Shuffle and pick N items
 
 **Most Viewed (Threshold + Randomization)**
 
-1. Fetch top N×10 by view count (with optional min-views filter)
+1. Fetch top N×3 by view count (with optional min-views filter)
 2. Shuffle and pick N items
 
 ### Tech Stack
 
-- Backend: PHP 8.1+, Laravel Cache (Redis recommended)
+- Backend: PHP 8.3+, Laravel Cache (Redis recommended)
 - Frontend: Mithril.js, Flarum Admin Extender API
 - Widget framework: FoF Forum Widgets Core
 
@@ -119,7 +119,7 @@ composer require fof/discussion-views
 
 ### 后台设置
 
-7 项可配置参数，位于 **后台 → 论坛小组件 → Recommendations**：
+6 项可配置参数，位于 **后台 → 论坛小组件 → Recommendations**：
 
 | 设置项 | 默认值 | 说明 |
 |---|---|---|
@@ -140,9 +140,9 @@ hours      = max(1, 距发布小时数)
 score      = engagement / (hours + 2)^gravity
 ```
 
-1. 从近 90 天帖子中取 200 条候选
+1. 从近 60 天帖子中取 80 条候选
 2. 按热度分降序排列
-3. 取前 N×10 条组成随机池
+3. 取前 N×3 条组成随机池
 4. shuffle 后选取前 N 条
 
 **热门浏览随机化**

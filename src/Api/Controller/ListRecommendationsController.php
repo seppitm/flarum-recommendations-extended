@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Lcoy\Recommendations\Api\Controller;
 
 use Carbon\Carbon;
@@ -159,7 +161,7 @@ class ListRecommendationsController implements RequestHandlerInterface
     //  公开帖子基础查询（不区分用户组）
     // ============================================================
 
-    private function publicQuery()
+    private function publicQuery(): \Illuminate\Database\Eloquent\Builder
     {
         return Discussion::query()
             ->whereNull('hidden_at')
@@ -177,10 +179,9 @@ class ListRecommendationsController implements RequestHandlerInterface
 
         foreach (self::DEFAULTS as $key => $default) {
             $value = $this->settings->get('lcoy-recommendations.' . $key, (string) $default);
-            $cfg[$key] = match ($key) {
-                'recommend_gravity' => max(0.0, (float) $value),
-                default             => max(0, (int) $value),
-            };
+            $cfg[$key] = is_float($default)
+                ? max(0.0, (float) $value)
+                : max(0, (int) $value);
         }
 
         return $cfg;
