@@ -12,8 +12,8 @@ lcoy-recommendations:
       most_viewed_count_help: "How many discussions to show in the Most Viewed column. Each cache refresh randomly picks from the top-viewed pool (default: 5)"
       most_viewed_min_views_label: Min View Threshold
       most_viewed_min_views_help: "Discussions must have at least this many views to enter the candidate pool. Set to 0 for no threshold, or a higher value (e.g. 500) to ensure only truly popular posts are randomized (default: 0)"
-      cache_ttl_label: Data Refresh Interval (minutes)
-      cache_ttl_help: "How often the widget auto-refreshes on the frontend and how long the API cache lasts. On refresh, recommended and most-viewed discussions are re-randomized. Set to 0 to disable caching (default: 15)"
+      cache_ttl_label: Cache Duration (minutes)
+      cache_ttl_help: "How long the backend data cache lasts; the homepage discussion lists are injected from it. Once the cache expires and is rebuilt, recommended and most-viewed discussions are re-randomized. Set to 0 to disable caching (default: 15)"
   forum:
     widget:
       col_recommended: Recommended

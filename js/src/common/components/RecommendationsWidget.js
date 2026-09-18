@@ -82,10 +82,11 @@ export default class RecommendationsWidget extends Widget {
     if (this._refreshing) return;
     this._refreshing = true;
 
-    app.request({
-      method: 'GET',
-      url: this.apiEndpoint(),
-    })
+    app
+      .request({
+        method: 'GET',
+        url: this.apiEndpoint(),
+      })
       .then((result) => {
         this.applyData(result);
         this.loading = false;
@@ -108,12 +109,7 @@ export default class RecommendationsWidget extends Widget {
       <li className="RecommendationsWidget-item">
         <Link className="RecommendationsWidget-itemLink" href={app.route('discussion', { id: discussion.id, slug: discussion.slug })}>
           {avatarUrl ? (
-            <img
-              className="RecommendationsWidget-avatar"
-              src={avatarUrl}
-              alt={user.displayName}
-              loading="lazy"
-            />
+            <img className="RecommendationsWidget-avatar" src={avatarUrl} alt={user.displayName} loading="lazy" />
           ) : (
             <span className="RecommendationsWidget-avatar Avatar" />
           )}
@@ -136,13 +132,9 @@ export default class RecommendationsWidget extends Widget {
         </div>
         <div className="RecommendationsWidget-columnBody">
           {discussions.length === 0 ? (
-            <div className="RecommendationsWidget-empty">
-              {t.trans('lcoy-recommendations.forum.widget.empty')}
-            </div>
+            <div className="RecommendationsWidget-empty">{t.trans('lcoy-recommendations.forum.widget.empty')}</div>
           ) : (
-            <ul className="RecommendationsWidget-list">
-              {discussions.map((d) => this.renderItem(d, renderMeta ? renderMeta(d) : null))}
-            </ul>
+            <ul className="RecommendationsWidget-list">{discussions.map((d) => this.renderItem(d, renderMeta ? renderMeta(d) : null))}</ul>
           )}
         </div>
       </div>
@@ -155,11 +147,7 @@ export default class RecommendationsWidget extends Widget {
     }
 
     if (this.error) {
-      return (
-        <div className="RecommendationsWidget-error">
-          {app.translator.trans('lcoy-recommendations.forum.widget.load_error')}
-        </div>
-      );
+      return <div className="RecommendationsWidget-error">{app.translator.trans('lcoy-recommendations.forum.widget.load_error')}</div>;
     }
 
     return (
