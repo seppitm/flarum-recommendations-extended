@@ -66,11 +66,8 @@ export default class RecommendationsWidget extends Widget {
     return 'RecommendationsWidget';
   }
 
-  icon() {
-    return 'fas fa-star';
-  }
-
   title() {
+    // 留空：FoF Widget 的 header() 仅在 title 非空时渲染，三栏列头即标题
     return '';
   }
 

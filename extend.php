@@ -11,6 +11,9 @@
 
 namespace Lcoy\Recommendations;
 
+use Flarum\Discussion\Event\Deleted;
+use Flarum\Discussion\Event\Hidden;
+use Flarum\Discussion\Event\Restored;
 use Flarum\Discussion\Event\Started;
 use Flarum\Extend;
 use Lcoy\Recommendations\Api\Controller\ListRecommendationsController;
@@ -20,9 +23,10 @@ return [
         ->js(__DIR__.'/js/dist/forum.js')
         ->css(__DIR__.'/less/forum.less')
         ->content(function (\Flarum\Frontend\Document $document, \Psr\Http\Message\ServerRequestInterface $request) {
-            // 仅在首页注入 payload（Flarum 2.x 首页路由名为 'default'）
+            // 仅首页注入 payload：'default' = '/' 根路径，'index' = '/all' 列表页
+            // （FoF widgets 前端只在 index 路由渲染，两入口都需覆盖以免退化为 XHR）
             $routeName = $request->getAttribute('routeName');
-            if ($routeName === 'default') {
+            if (in_array($routeName, ['default', 'index'], true)) {
                 try {
                     $data = resolve(ListRecommendationsController::class)->getFromCache();
                     if ($data) {
@@ -50,11 +54,14 @@ return [
         ->default('lcoy-recommendations.most_viewed_min_views', 0)
         ->default('lcoy-recommendations.cache_ttl', 15),
 
-    // 新帖发布时立即清除最新栏目缓存，保证"有人发帖就更新"
+    // 新帖发布时清除最新栏目缓存；帖子被隐藏/删除/恢复时清除全部栏目缓存
     (new Extend\Event())
         ->listen(Started::class, function () {
             ListRecommendationsController::cacheForget(
                 ListRecommendationsController::CACHE_KEY_LATEST
             );
-        }),
+        })
+        ->listen(Hidden::class, [ListRecommendationsController::class, 'invalidateAll'])
+        ->listen(Deleted::class, [ListRecommendationsController::class, 'invalidateAll'])
+        ->listen(Restored::class, [ListRecommendationsController::class, 'invalidateAll']),
 ];

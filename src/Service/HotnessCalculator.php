@@ -2,6 +2,15 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of lcoy/recommendations.
+ *
+ * Copyright (c) 2026 Lcoy.
+ *
+ * For the full copyright and license information, please view the LICENSE.md
+ * file that was distributed with this source code.
+ */
+
 namespace Lcoy\Recommendations\Service;
 
 use Carbon\Carbon;
@@ -16,11 +25,11 @@ use Illuminate\Support\Collection;
  */
 class HotnessCalculator
 {
-    const WEIGHT_COMMENT     = 2.0;
-    const WEIGHT_PARTICIPANT = 3.0;
-    const WEIGHT_VIEW        = 0.05;
-    const DEFAULT_GRAVITY    = 1.5;
-    const TIME_OFFSET        = 2.0;
+    private const WEIGHT_COMMENT     = 2.0;
+    private const WEIGHT_PARTICIPANT = 3.0;
+    private const WEIGHT_VIEW        = 0.05;
+    private const DEFAULT_GRAVITY    = 1.5;
+    private const TIME_OFFSET        = 2.0;
 
     public static function score(
         int $commentCount,

@@ -6,7 +6,6 @@ export default function (app, widgetComponent) {
       key: 'lcoyRecommendations',
       component: widgetComponent,
       isDisabled: false,
-      isUnique: true,
       placement: 'end',
       position: 1,
     })

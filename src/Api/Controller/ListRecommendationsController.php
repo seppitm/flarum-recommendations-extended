@@ -2,6 +2,15 @@
 
 declare(strict_types=1);
 
+/*
+ * This file is part of lcoy/recommendations.
+ *
+ * Copyright (c) 2026 Lcoy.
+ *
+ * For the full copyright and license information, please view the LICENSE.md
+ * file that was distributed with this source code.
+ */
+
 namespace Lcoy\Recommendations\Api\Controller;
 
 use Carbon\Carbon;
@@ -137,6 +146,17 @@ class ListRecommendationsController implements RequestHandlerInterface
     }
 
     /**
+     * 清除全部三个栏目缓存（帖子被隐藏/删除/恢复时调用，
+     * 确保已隐藏的帖子不再出现在任何栏目）。
+     */
+    public static function invalidateAll(): void
+    {
+        foreach (self::CACHE_KEY_MAP as $key) {
+            self::cacheForget($key);
+        }
+    }
+
+    /**
      * 供 extend.php content 回调使用：仅从缓存读取，绝不触发构建。
      * 三个键全部命中才注入 payload，否则返回 null 让前端 XHR 兜底。
      */
@@ -209,6 +229,8 @@ class ListRecommendationsController implements RequestHandlerInterface
 
         $users = User::query()
             ->whereIn('id', array_keys($allUserIds))
+            // 序列化仅用这三个字段，避免取出全部列
+            ->select(['id', 'display_name', 'avatar_url'])
             ->get()
             ->keyBy('id');
 

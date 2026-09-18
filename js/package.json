@@ -1,5 +1,6 @@
 {
   "name": "@lcoy/flarum-recommendations",
+  "private": true,
   "description": "Three-column recommendation widget for Flarum",
   "license": "MIT",
   "repository": {
