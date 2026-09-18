@@ -20,7 +20,7 @@
         "flarum/phpstan": "*"
     },
     "suggest": {
-        "fof/discussion-views": "Required for Most Viewed ranking by view count. Without it, view_count will always be 0.",
+        "fof/discussion-views": "Provides the view_count column for the Most Viewed ranking. Without it, that column falls back to creation time and the view threshold setting is ignored.",
         "fof/redis": "Redis cache driver for better caching performance. Falls back to file cache if not installed."
     },
     "authors": [

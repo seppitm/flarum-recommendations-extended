@@ -101,7 +101,7 @@ MIT
 |---|---|---|
 | `flarum/core` | **必需** | ^2.0 |
 | `fof/forum-widgets-core` | **必需** | ^2.0 |
-| `fof/discussion-views` | **推荐** | 提供浏览量数据，未安装时热门栏目无区分度 |
+| `fof/discussion-views` | **推荐** | 提供 `view_count` 列供热门栏目排序。未安装时该栏目退化为按发布时间排序，浏览量门槛设置不生效 |
 | Redis 缓存 | **推荐** | 更好的缓存性能，未配置时回退到文件缓存 |
 
 ### 安装
@@ -163,12 +163,14 @@ lcoy/recommendations
 │   ├── dist/                                  # 构建产物（已提交）
 │   └── src/
 │       ├── admin/
-│       │   └── extendSettingsPage.js          # 后台设置注册
+│       │   ├── components/
+│       │   │   └── RecommendationsWidgetAdmin.js  # 后台小部件占位组件
+│       │   └── extendSettingsPage.js              # 后台设置注册
+│       ├── forum/
+│       │   └── components/
+│       │       └── RecommendationsWidget.js       # 前台小部件
 │       └── common/
-│           ├── components/
-│           │   ├── RecommendationsWidget.js       # 前台小部件
-│           │   └── RecommendationsWidgetAdmin.js  # 后台小部件注册
-│           └── registerWidget.js                  # 小部件注册
+│           └── registerWidget.js                  # 小部件注册（前后台共用）
 ├── less/
 │   └── forum.less                            # 前台样式（含移动端适配）
 ├── locale/
@@ -177,6 +179,17 @@ lcoy/recommendations
 ├── extend.php                                # 扩展入口
 └── composer.json
 ```
+
+### 可见性说明
+
+三个栏目对**所有用户共用同一份缓存**，因此内容一律按**访客视角**构建（`whereVisibleTo(Guest)`），
+自动复用 Flarum 及各扩展注册的可见性作用域：
+
+- 私密帖子、已隐藏帖子、零回复帖子（核心作用域）
+- 受限标签内的帖子、未审核通过的帖子（`flarum/tags`、`flarum/approval` 等扩展作用域）
+
+这保证了受限内容不会因缓存共享而泄露给访客。副作用是：登录用户也不会在小部件中看到
+上述受限内容——这是共享缓存的必要取舍。
 
 ### 许可证
 

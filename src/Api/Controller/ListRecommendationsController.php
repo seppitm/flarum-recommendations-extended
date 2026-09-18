@@ -16,8 +16,12 @@ namespace Lcoy\Recommendations\Api\Controller;
 use Carbon\Carbon;
 use Flarum\Discussion\Discussion;
 use Flarum\Settings\SettingsRepositoryInterface;
+use Flarum\User\Guest;
 use Flarum\User\User;
-use Illuminate\Contracts\Cache\Repository as CacheRepository;
+// 依赖具体类而非 Contracts 接口：批量读用的 getMultiple()（MGET）未在接口中声明。
+// Flarum 已把 'cache.store' 同时别名到该具体类，容器解析结果与契约一致。
+use Illuminate\Cache\Repository as CacheRepository;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Collection;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
@@ -52,12 +56,19 @@ class ListRecommendationsController implements RequestHandlerInterface
 
     private const SELECT_COLUMNS = [
         'id', 'title', 'slug', 'comment_count', 'participant_count',
-        'view_count', 'created_at', 'user_id',
+        'created_at', 'user_id',
     ];
+
+    /** view_count 由 fof/discussion-views 提供，非 Flarum 核心列，需运行时探测 */
+    private const VIEW_COUNT_COLUMN = 'view_count';
+
+    private ?bool $hasViewCount = null;
 
     public function __construct(
         protected SettingsRepositoryInterface $settings,
+        // 见文件头注释：此处必须依赖具体类，才能使用 getMultiple()
         protected CacheRepository $cache,
+        protected ConnectionInterface $db,
     ) {
     }
 
@@ -78,7 +89,7 @@ class ListRecommendationsController implements RequestHandlerInterface
             return new JsonResponse($result);
         }
 
-        // 2. 公开帖子基础查询（不区分用户组，所有用户看到相同内容）
+        // 2. 基础查询：按访客视角作用域，所有用户共用同一份结果
         $base = $this->publicQuery();
 
         // 3. 仅构建未命中的栏目
@@ -178,15 +189,41 @@ class ListRecommendationsController implements RequestHandlerInterface
     }
 
     // ============================================================
-    //  公开帖子基础查询（不区分用户组）
+    //  公开帖子基础查询（以访客身份作用域）
     // ============================================================
 
+    /**
+     * 三个栏目对所有用户共享同一份缓存，因此必须按最严格的可见性构建：
+     * 使用访客身份应用 whereVisibleTo()，从而复用 Flarum 及各扩展注册的
+     * 全部可见性作用域（核心的私密/隐藏/零回复，以及 flarum/tags 的受限标签）。
+     * 若自行拼 where 条件会绕过这些作用域，导致受限标签内的帖子泄露给访客。
+     */
     private function publicQuery(): \Illuminate\Database\Eloquent\Builder
     {
-        return Discussion::query()
-            ->whereNull('hidden_at')
-            ->where('is_private', false)
-            ->where('comment_count', '>', 0);
+        return Discussion::query()->whereVisibleTo(new Guest());
+    }
+
+    // ============================================================
+    //  view_count 列探测（fof/discussion-views 为可选依赖）
+    // ============================================================
+
+    /**
+     * discussions.view_count 由 fof/discussion-views 迁移创建，不是核心列。
+     * 未安装时若直接查询该列会抛"未知列"错误，导致三个栏目全部失败；
+     * 此处探测一次并缓存结果，未安装时优雅降级为无浏览量数据。
+     */
+    private function hasViewCount(): bool
+    {
+        return $this->hasViewCount ??= $this->db
+            ->getSchemaBuilder()
+            ->hasColumn('discussions', self::VIEW_COUNT_COLUMN);
+    }
+
+    private function selectColumns(): array
+    {
+        return $this->hasViewCount()
+            ? [...self::SELECT_COLUMNS, self::VIEW_COUNT_COLUMN]
+            : self::SELECT_COLUMNS;
     }
 
     // ============================================================
@@ -227,10 +264,10 @@ class ListRecommendationsController implements RequestHandlerInterface
             return;
         }
 
+        // display_name 是 DisplayNameDriver 计算的访问器而非真实列，
+        // 不可在 select 中指定；用户行数极少（≤15），直接取全列
         $users = User::query()
             ->whereIn('id', array_keys($allUserIds))
-            // 序列化仅用这三个字段，避免取出全部列
-            ->select(['id', 'display_name', 'avatar_url'])
             ->get()
             ->keyBy('id');
 
@@ -253,7 +290,7 @@ class ListRecommendationsController implements RequestHandlerInterface
 
         $candidates = (clone $base)
             ->where('created_at', '>=', Carbon::now()->subDays(self::CANDIDATE_MAX_DAYS))
-            ->select(self::SELECT_COLUMNS)
+            ->select($this->selectColumns())
             ->orderBy('created_at', 'desc')
             ->limit(self::CANDIDATE_POOL)
             ->get();
@@ -288,7 +325,7 @@ class ListRecommendationsController implements RequestHandlerInterface
         }
 
         return (clone $base)
-            ->select(self::SELECT_COLUMNS)
+            ->select($this->selectColumns())
             ->orderBy('created_at', 'desc')
             ->limit($limit)
             ->get();
@@ -304,14 +341,20 @@ class ListRecommendationsController implements RequestHandlerInterface
             return new Collection();
         }
 
-        $query = (clone $base)
-            ->select(self::SELECT_COLUMNS)
-            ->orderBy('view_count', 'desc')
-            ->orderBy('created_at', 'desc')
+        $hasViewCount = $this->hasViewCount();
+
+        $query = (clone $base)->select($this->selectColumns());
+
+        // 无 view_count 列时退化为按发布时间排序（该栏目此时与"最新"重合）
+        if ($hasViewCount) {
+            $query->orderBy(self::VIEW_COUNT_COLUMN, 'desc');
+        }
+
+        $query->orderBy('created_at', 'desc')
             ->limit($limit * self::RANDOM_POOL_FACTOR);
 
-        if ($minViews > 0) {
-            $query->where('view_count', '>=', $minViews);
+        if ($hasViewCount && $minViews > 0) {
+            $query->where(self::VIEW_COUNT_COLUMN, '>=', $minViews);
         }
 
         $candidates = $query->get();

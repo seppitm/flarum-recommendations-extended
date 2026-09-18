@@ -6,6 +6,8 @@ export default function (app, widgetComponent) {
       key: 'lcoyRecommendations',
       component: widgetComponent,
       isDisabled: false,
+      // 被 FoF 后台小组件管理器的 isWidgetAvailable() 读取，不可省略
+      isUnique: true,
       placement: 'end',
       position: 1,
     })
