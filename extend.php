@@ -13,6 +13,7 @@ namespace Lcoy\Recommendations;
 
 use Flarum\Discussion\Event\Deleted;
 use Flarum\Discussion\Event\Hidden;
+use Flarum\Discussion\Event\Renamed;
 use Flarum\Discussion\Event\Restored;
 use Flarum\Discussion\Event\Started;
 use Flarum\Extend;
@@ -54,13 +55,14 @@ return [
         ->default('lcoy-recommendations.most_viewed_min_views', 0)
         ->default('lcoy-recommendations.cache_ttl', 15),
 
-    // 新帖发布时清除最新栏目缓存；帖子被隐藏/删除/恢复时清除全部栏目缓存
+    // 新帖发布时清除最新栏目缓存；标题变更、隐藏/删除/恢复时清除全部栏目缓存
     (new Extend\Event())
         ->listen(Started::class, function () {
             ListRecommendationsController::cacheForget(
                 ListRecommendationsController::CACHE_KEY_LATEST
             );
         })
+        ->listen(Renamed::class, [ListRecommendationsController::class, 'invalidateAll'])
         ->listen(Hidden::class, [ListRecommendationsController::class, 'invalidateAll'])
         ->listen(Deleted::class, [ListRecommendationsController::class, 'invalidateAll'])
         ->listen(Restored::class, [ListRecommendationsController::class, 'invalidateAll']),
