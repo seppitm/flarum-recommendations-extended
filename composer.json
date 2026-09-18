@@ -17,7 +17,8 @@
         "fof/forum-widgets-core": "^2.0"
     },
     "require-dev": {
-        "flarum/phpstan": "*"
+        "flarum/phpstan": "*",
+        "phpunit/phpunit": "^12.5"
     },
     "suggest": {
         "fof/discussion-views": "Provides the view_count column for the Most Viewed ranking. Without it, that column falls back to creation time and the view threshold setting is ignored.",
@@ -38,6 +39,11 @@
     "autoload": {
         "psr-4": {
             "Lcoy\\Recommendations\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Lcoy\\Recommendations\\Tests\\": "tests/"
         }
     },
     "extra": {
@@ -65,6 +71,7 @@
         }
     },
     "scripts": {
+        "test": "@php vendor/bin/phpunit",
         "analyse:php": "@php vendor/bin/phpstan analyse",
         "clear-cache:php": "@php flarum cache:clear"
     }

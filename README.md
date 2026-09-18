@@ -180,8 +180,19 @@ lcoy/recommendations
 ├── locale/
 │   ├── zh.yml                                # 中文翻译
 │   └── en.yml                                # 英文翻译
+├── tests/
+│   └── Unit/
+│       └── HotnessCalculatorTest.php         # 热度算法性质测试
 ├── extend.php                                # 扩展入口
+├── phpunit.xml.dist                          # 测试配置
 └── composer.json
+```
+
+### 开发
+
+```bash
+composer test          # 运行单元测试
+composer analyse:php   # 静态分析（需先安装 require-dev 依赖）
 ```
 
 ### 可见性说明
