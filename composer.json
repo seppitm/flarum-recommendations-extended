@@ -48,7 +48,10 @@
                 "name": "fas fa-thumbs-up",
                 "backgroundColor": "#e8943a",
                 "color": "#fff"
-            }
+            },
+            "optional-dependencies": [
+                "fof/discussion-views"
+            ]
         },
         "flarum-cli": {
             "modules": {
