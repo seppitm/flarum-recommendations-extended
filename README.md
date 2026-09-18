@@ -29,6 +29,7 @@ Each item displays: **avatar + title + metadata** (comments / time / views). Cli
 
 ```bash
 composer require lcoy/recommendations
+php flarum migrate
 php flarum cache:clear
 ```
 
@@ -49,7 +50,7 @@ composer require fof/discussion-views
 | Latest Count | 5 | Items shown in Latest column |
 | Most Viewed Count | 5 | Items shown in Most Viewed column |
 | Min View Threshold | 0 | Minimum views to enter candidate pool (0 = no limit) |
-| Cache TTL (minutes) | 15 | Frontend polling & backend cache interval (0 = disabled) |
+| Cache TTL (minutes) | 15 | Backend cache duration (0 = disabled) |
 
 ### Algorithm
 
@@ -108,6 +109,7 @@ MIT
 
 ```bash
 composer require lcoy/recommendations
+php flarum migrate
 php flarum cache:clear
 ```
 
@@ -173,6 +175,8 @@ lcoy/recommendations
 │           └── registerWidget.js                  # 小部件注册（前后台共用）
 ├── less/
 │   └── forum.less                            # 前台样式（含移动端适配）
+├── migrations/
+│   └── ..._add_view_count_index_to_discussions.php  # 热门栏目排序索引
 ├── locale/
 │   ├── zh.yml                                # 中文翻译
 │   └── en.yml                                # 英文翻译

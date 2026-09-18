@@ -109,13 +109,19 @@ class ListRecommendationsController implements RequestHandlerInterface
             $this->eagerLoadUsersForAll(...array_values($collections));
         }
 
-        // 5. 序列化 + 写缓存（ttl=0 时不写）
+        // 5. 序列化 + 批量写缓存（ttl=0 时不写）
+        $toCache = [];
         foreach ($collections as $key => $collection) {
             $serialized = $this->serializeList($collection);
             $result[$key] = $serialized;
             if ($ttl > 0) {
-                $this->cache->put(self::CACHE_KEY_MAP[$key], $serialized, $ttl);
+                $toCache[self::CACHE_KEY_MAP[$key]] = $serialized;
             }
+        }
+
+        // 一次 putMany 写入（Redis 下为单次 MSET），与读取端的 getMultiple 对称
+        if ($toCache !== []) {
+            $this->cache->putMany($toCache, $ttl);
         }
 
         return new JsonResponse($result);
