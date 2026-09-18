@@ -9,4 +9,7 @@ js/package.json export-ignore
 js/package-lock.json export-ignore
 node_modules export-ignore
 vendor export-ignore
+phpstan.neon export-ignore
+phpunit.xml.dist export-ignore
+tests export-ignore
 README.md export-ignore

@@ -1,7 +1,6 @@
 lcoy-recommendations:
   admin:
     settings:
-      title: Recommendations Settings
       recommend_count_label: Recommended Discussions Count
       recommend_count_help: "How many discussions to show in the Recommended column. A new batch is randomly drawn from the quality-ranked pool whenever the cache expires (default: 5)"
       recommend_gravity_label: Gravity Factor

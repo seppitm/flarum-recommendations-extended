@@ -1,7 +1,6 @@
 lcoy-recommendations:
   admin:
     settings:
-      title: 推荐设置
       recommend_count_label: 推荐帖子展示数量
       recommend_count_help: "推荐栏目展示条数，每次缓存过期后从高质量候选池中随机刷新（默认：5）"
       recommend_gravity_label: 重力因子
