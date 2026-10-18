@@ -20,7 +20,7 @@ Each item displays: **avatar + title + metadata** (comments / time / views). Cli
 
 | Package | Type | Notes |
 |---|---|---|
-| `flarum/core` | **Required** | ^2.0 |
+| `flarum/core` | **Required** | ^2.0 — verified on Flarum 2.0.1 (2.0 stable) |
 | `fof/forum-widgets-core` | **Required** | ^2.0 |
 | `fof/discussion-views` | Recommended | Provides `view_count` data. Without it, Most Viewed column has no data to rank |
 | Redis cache | Recommended | Better caching performance. Falls back to file cache |
@@ -38,6 +38,8 @@ For view tracking support:
 ```bash
 composer require fof/discussion-views
 ```
+
+> **Upgrading Flarum?** Run `php flarum cache:clear` after a core upgrade. Flarum caches a compiled formatter that is bound to the core version; a stale entry can cause `500` errors on every page until it is rebuilt.
 
 ### Admin Settings
 
@@ -100,7 +102,7 @@ MIT
 
 | 扩展 | 必要性 | 说明 |
 |---|---|---|
-| `flarum/core` | **必需** | ^2.0 |
+| `flarum/core` | **必需** | ^2.0 —— 已在 Flarum 2.0.1（2.0 正式版）验证 |
 | `fof/forum-widgets-core` | **必需** | ^2.0 |
 | `fof/discussion-views` | **推荐** | 提供 `view_count` 列供热门栏目排序。未安装时该栏目退化为按发布时间排序，浏览量门槛设置不生效 |
 | Redis 缓存 | **推荐** | 更好的缓存性能，未配置时回退到文件缓存 |
@@ -118,6 +120,8 @@ php flarum cache:clear
 ```bash
 composer require fof/discussion-views
 ```
+
+> **升级 Flarum 核心后**请执行 `php flarum cache:clear`。Flarum 会缓存与核心版本绑定的已编译 formatter，残留的旧缓存会导致所有页面 500，清除后方能重建。
 
 ### 后台设置
 
