@@ -119,21 +119,20 @@
     // ====================
 
     .RecommendationsWidget-avatar {
+      // 复用 Flarum 官方 .Avatar 尺寸变量，保证「首字母」默认头像的
+      // 字号（calc(var(--size) / 2)）与居中对齐与核心一致
+      --size: 30px;
       flex-shrink: 0;
-      width: 30px;
-      height: 30px;
+      width: var(--size);
+      height: var(--size);
       border-radius: 50%;
       object-fit: cover;
-      background: var(--control-bg);
+      // 有头像图时无 --avatar-bg，回退为占位底色；默认头像则用姓名生成的背景色
+      background: var(--avatar-bg, var(--control-bg));
       box-shadow: 0 0 0 2px var(--body-bg);
 
-      &.Avatar {
-        display: inline-block;
-      }
-
       @media @phone {
-        width: 22px;
-        height: 22px;
+        --size: 22px;
       }
     }
 
