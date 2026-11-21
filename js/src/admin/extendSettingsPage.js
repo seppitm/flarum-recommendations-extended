@@ -6,10 +6,14 @@ import app from 'flarum/admin/app';
 const SETTINGS = [
   ['recommend_count', 'recommend_count_label', 'recommend_count_help', '5', { min: 0 }],
   ['recommend_gravity', 'recommend_gravity_label', 'recommend_gravity_help', '1.5', { min: 0, step: 0.1 }],
+  ['candidate_max_days', 'candidate_max_days_label', 'candidate_max_days_help', '60', { min: 1 }],
   ['latest_count', 'latest_count_label', 'latest_count_help', '5', { min: 0 }],
   ['most_viewed_count', 'most_viewed_count_label', 'most_viewed_count_help', '5', { min: 0 }],
   ['most_viewed_min_views', 'most_viewed_min_views_label', 'most_viewed_min_views_help', '0', { min: 0 }],
   ['cache_ttl', 'cache_ttl_label', 'cache_ttl_help', '15', { min: 0 }],
+  ['recommend_ttl', 'recommend_ttl_label', 'recommend_ttl_help', '0', { min: 0 }],
+  ['latest_ttl', 'latest_ttl_label', 'latest_ttl_help', '0', { min: 0 }],
+  ['most_viewed_ttl', 'most_viewed_ttl_label', 'most_viewed_ttl_help', '0', { min: 0 }],
 ];
 
 const extender = new Extenders.Admin();

@@ -5,6 +5,8 @@ lcoy-recommendations:
       recommend_count_help: "How many discussions to show in the Recommended column. A new batch is randomly drawn from the quality-ranked pool whenever the cache expires (default: 5)"
       recommend_gravity_label: Gravity Factor
       recommend_gravity_help: "Time-decay strength for the hotness ranking algorithm. Higher values favor newer posts more aggressively. HN defaults to 1.8, ours is 1.5"
+      candidate_max_days_label: Recommendation Candidate Window (days)
+      candidate_max_days_help: "Only discussions created within this window are eligible for the Recommended column. Raise it on low-traffic forums to keep the column from going empty (default: 60)"
       latest_count_label: Latest Discussions Count
       latest_count_help: "How many discussions to show in the Latest column, ordered by creation time descending (default: 5)"
       most_viewed_count_label: Most Viewed Discussions Count
@@ -12,7 +14,13 @@ lcoy-recommendations:
       most_viewed_min_views_label: Min View Threshold
       most_viewed_min_views_help: "Discussions must have at least this many views to enter the candidate pool. Set to 0 for no threshold, or a higher value (e.g. 500) to ensure only truly popular posts are randomized (default: 0)"
       cache_ttl_label: Cache Duration (minutes)
-      cache_ttl_help: "How long the backend data cache lasts; the homepage discussion lists are injected from it. Once the cache expires and is rebuilt, recommended and most-viewed discussions are re-randomized. Set to 0 to disable caching (default: 15)"
+      cache_ttl_help: "Base duration of the backend data cache; set to 0 to disable caching entirely. A per-column duration, when set, takes precedence (default: 15)"
+      recommend_ttl_label: Recommended Column Cache Duration (minutes)
+      recommend_ttl_help: "Independent cache duration for the Recommended column; 0 follows the base duration. Recommendations do not need second-level freshness, so 30 is reasonable (default: 0)"
+      latest_ttl_label: Latest Column Cache Duration (minutes)
+      latest_ttl_help: "Independent cache duration for the Latest column; 0 follows the base duration. A new discussion clears this column immediately, so it does not need to be short (default: 0)"
+      most_viewed_ttl_label: Most Viewed Column Cache Duration (minutes)
+      most_viewed_ttl_help: "Independent cache duration for the Most Viewed column; 0 follows the base duration. Matching your view-count update cadence is enough, e.g. 15 (default: 0)"
   forum:
     widget:
       col_recommended: Recommended
