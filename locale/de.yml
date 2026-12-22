@@ -1,0 +1,27 @@
+lcoy-recommendations:
+  admin:
+    settings:
+      latest_count_label: Anzahl neuester Diskussionen
+      latest_count_help: Legt fest, wie viele neue Diskussionen nach Erstellungsdatum angezeigt werden (Standard 5).
+      most_viewed_count_label: Anzahl meistgelesener Diskussionen
+      most_viewed_count_help: Legt fest, wie viele Diskussionen nach Aufrufen sortiert angezeigt werden (Standard 5).
+      most_viewed_min_views_label: Mindestanzahl Aufrufe
+      most_viewed_min_views_help: Diskussionen mit weniger Aufrufen werden in der Liste ausgelassen. 0 zeigt alle an.
+      cache_ttl_label: Cache-Dauer (Minuten)
+      cache_ttl_help: Allgemeine Cache-Dauer. 0 deaktiviert den Cache (Standard 15).
+      latest_ttl_label: Cache-Dauer für neueste Diskussionen (Minuten)
+      latest_ttl_help: 0 verwendet die allgemeine Cache-Dauer. Neue Diskussionen leeren diesen Cache sofort.
+      most_viewed_ttl_label: Cache-Dauer für meistgelesene Diskussionen (Minuten)
+      most_viewed_ttl_help: 0 verwendet die allgemeine Cache-Dauer.
+  forum:
+    widget:
+      col_latest: Neueste Diskussionen
+      col_most_viewed: Meistgelesen
+      load_error: Diskussionen konnten nicht geladen werden.
+      empty: Keine Diskussionen vorhanden.
+      retry: Erneut versuchen
+core:
+  admin:
+    nav:
+      categories:
+        forum-widget: Forum-Widgets

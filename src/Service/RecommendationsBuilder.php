@@ -48,7 +48,7 @@ class RecommendationsBuilder
     private const SCHEMA_CACHE_TTL   = 3600;
 
     private const DEFAULTS = [
-        'recommend_count'       => 5,
+        'recommend_count'       => 0,
         'recommend_gravity'     => 1.5,
         'latest_count'          => 5,
         'most_viewed_count'     => 5,
@@ -383,6 +383,7 @@ class RecommendationsBuilder
         return $this->publicQuery()
             ->select($this->selectColumns())
             ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
             ->limit($limit)
             ->get();
     }
@@ -407,15 +408,10 @@ class RecommendationsBuilder
             }
         }
 
-        $candidates = $query->orderBy('created_at', 'desc')
-            ->limit($limit * self::RANDOM_POOL_FACTOR)
+        return $query->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->limit($limit)
             ->get();
-
-        if ($candidates->isEmpty()) {
-            return $candidates;
-        }
-
-        return $candidates->shuffle()->take($limit)->values();
     }
 
     // ============================================================

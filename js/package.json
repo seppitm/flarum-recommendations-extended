@@ -1,11 +1,11 @@
 {
-  "name": "@lcoy/flarum-recommendations",
+  "name": "@seppitm/flarum-recommendations-extended",
   "private": true,
-  "description": "Three-column recommendation widget for Flarum",
+  "description": "Compact discussion widgets for Flarum",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://gitee.com/lcoy/flarum-recommendations.git"
+    "url": "https://github.com/seppitm/flarum-recommendations-extended.git"
   },
   "dependencies": {},
   "devDependencies": {

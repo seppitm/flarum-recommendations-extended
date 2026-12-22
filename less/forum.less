@@ -1,228 +1,61 @@
-// Recommendations Forum Styles — Modern & Clean
-
 .RecommendationsWidget {
-  .RecommendationsWidget-columns {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 16px;
+  min-width: 0;
 
-    @media @phone {
-      gap: 10px;
-    }
-  }
-
-  .RecommendationsWidget-column {
+  .RecommendationsWidget-section {
     min-width: 0;
+
+    & + .RecommendationsWidget-section {
+      margin-block-start: 16px;
+    }
   }
 
-  // ====================
-  //  栏目头部
-  // ====================
-
-  .RecommendationsWidget-columnHeader {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding-bottom: 8px;
-    margin-bottom: 8px;
-    border-bottom: 2px solid var(--primary-color);
-    font-weight: 600;
+  .RecommendationsWidget-sectionTitle {
+    margin-block: 0 8px;
     font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--control-color);
+  }
+
+  .RecommendationsWidget-panel {
+    background: var(--control-bg);
+    border-radius: var(--border-radius);
+    padding: 5px 12px;
+  }
+
+  .RecommendationsWidget-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .RecommendationsWidget-item {
+    margin: 0;
+    min-width: 0;
+
+    & + .RecommendationsWidget-item {
+      border-block-start: 1px solid var(--body-bg);
+    }
+  }
+
+  .RecommendationsWidget-itemLink {
+    display: block;
+    padding-block: 8px;
     color: var(--heading-color);
-    white-space: nowrap;
-    overflow: hidden;
-    letter-spacing: 0.02em;
+    font-size: 13px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    text-decoration: none;
 
-    .icon {
-      font-size: 12px;
-      color: var(--primary-color);
-      flex-shrink: 0;
-    }
-
-    @media @phone {
-      font-size: 0;
-      gap: 0;
-      padding-bottom: 6px;
-      margin-bottom: 6px;
-      justify-content: center;
-
-      .icon {
-        font-size: 14px;
-      }
+    &:hover, &:focus-visible {
+      color: var(--link-color);
+      text-decoration: underline;
     }
   }
 
-  // ====================
-  //  列表
-  // ====================
-
-  .RecommendationsWidget-columnBody {
-    .RecommendationsWidget-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-
-    .RecommendationsWidget-item {
-      &:not(:last-child) {
-        margin-bottom: 2px;
-
-        @media @phone {
-          margin-bottom: 1px;
-        }
-      }
-    }
-
-    // ====================
-    //  条目行
-    // ====================
-
-    .RecommendationsWidget-itemLink {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 7px 8px;
-      text-decoration: none;
-      color: var(--text-color);
-      border-radius: 8px;
-      font-size: 13px;
-      line-height: 1.4;
-      transition: background 0.2s ease, transform 0.15s ease;
-
-      &:hover {
-        background: var(--control-bg);
-        text-decoration: none;
-
-        .RecommendationsWidget-title {
-          color: var(--primary-color);
-        }
-      }
-
-      @media @phone {
-        gap: 6px;
-        padding: 5px 6px;
-        font-size: 12px;
-        border-radius: 6px;
-      }
-
-      // 触摸设备：点击态
-      &:active {
-        @media (pointer: coarse) {
-          background: var(--control-bg);
-          transform: scale(0.98);
-        }
-      }
-    }
-
-    // ====================
-    //  头像
-    // ====================
-
-    .RecommendationsWidget-avatar {
-      // 复用 Flarum 官方 .Avatar 尺寸变量，保证「首字母」默认头像的
-      // 字号（calc(var(--size) / 2)）与居中对齐与核心一致
-      --size: 30px;
-      flex-shrink: 0;
-      width: var(--size);
-      height: var(--size);
-      border-radius: 50%;
-      object-fit: cover;
-      // 有头像图时无 --avatar-bg，回退为占位底色；默认头像则用姓名生成的背景色
-      background: var(--avatar-bg, var(--control-bg));
-      box-shadow: 0 0 0 2px var(--body-bg);
-
-      @media @phone {
-        --size: 22px;
-      }
-    }
-
-    // ====================
-    //  标题（单行截断）
-    // ====================
-
-    .RecommendationsWidget-title {
-      flex: 1;
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      color: var(--heading-color);
-      font-weight: 500;
-      transition: color 0.2s ease;
-
-      @media @phone {
-        font-size: 11px;
-        font-weight: 500;
-      }
-    }
-
-    // ====================
-    //  元数据（评论数/时间/浏览数）— 移动端隐藏以节省空间
-    // ====================
-
-    .RecommendationsWidget-meta {
-      flex-shrink: 0;
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      font-size: 11px;
-      color: var(--muted-color);
-      white-space: nowrap;
-      background: var(--control-bg);
-      padding: 2px 7px;
-      border-radius: 10px;
-      line-height: 1.5;
-
-      .icon {
-        font-size: 10px;
-        opacity: 0.7;
-      }
-
-      @media @phone {
-        display: none;
-      }
-    }
-
-    // ====================
-    //  元数据子样式
-    // ====================
-
-    .RecommendationsWidget-comments,
-    .RecommendationsWidget-time,
-    .RecommendationsWidget-views {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-    }
-  }
-
-  // ====================
-  //  错误 / 空状态
-  // ====================
-
-  .RecommendationsWidget-error {
-    padding: 12px;
-    color: var(--alert-color);
-    background: var(--alert-bg);
-    border-radius: 8px;
-    font-size: 12px;
-    text-align: center;
-
-    @media @phone {
-      padding: 8px;
-      font-size: 11px;
-    }
-  }
-
-  .RecommendationsWidget-empty {
-    padding: 8px 0;
+  .RecommendationsWidget-empty, .RecommendationsWidget-error {
     color: var(--muted-color);
-    font-size: 12px;
-    text-align: center;
-
-    @media @phone {
-      padding: 6px 0;
-      font-size: 11px;
-    }
+    font-size: 13px;
+    padding-block: 8px;
   }
 }

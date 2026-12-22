@@ -27,6 +27,7 @@ lcoy-recommendations:
       col_latest: 最新帖子
       col_most_viewed: 热门浏览
       load_error: "加载帖子失败，请稍后重试。"
+      retry: 重试
       empty: "暂无帖子。"
 
 core:

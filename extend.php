@@ -78,7 +78,7 @@ return [
         ->get('/lcoy-recommendations', 'lcoy-recommendations.list', ListRecommendationsController::class),
 
     (new Extend\Settings())
-        ->default('lcoy-recommendations.recommend_count', 5)
+        ->default('lcoy-recommendations.recommend_count', 0)
         ->default('lcoy-recommendations.recommend_gravity', 1.5)
         ->default('lcoy-recommendations.latest_count', 5)
         ->default('lcoy-recommendations.most_viewed_count', 5)

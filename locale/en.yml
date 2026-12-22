@@ -8,11 +8,11 @@ lcoy-recommendations:
       candidate_max_days_label: Recommendation Candidate Window (days)
       candidate_max_days_help: "Only discussions created within this window are eligible for the Recommended column. Raise it on low-traffic forums to keep the column from going empty (default: 60)"
       latest_count_label: Latest Discussions Count
-      latest_count_help: "How many discussions to show in the Latest column, ordered by creation time descending (default: 5)"
+      latest_count_help: "How many discussions to show in the Latest discussions list, ordered by creation time descending (default: 5)"
       most_viewed_count_label: Most Viewed Discussions Count
-      most_viewed_count_help: "How many discussions to show in the Most Viewed column. Each cache refresh randomly picks from the top-viewed pool (default: 5)"
+      most_viewed_count_help: "How many discussions to show in the Most Viewed list, ordered by view count descending (default: 5)"
       most_viewed_min_views_label: Min View Threshold
-      most_viewed_min_views_help: "Discussions must have at least this many views to enter the candidate pool. Set to 0 for no threshold, or a higher value (e.g. 500) to ensure only truly popular posts are randomized (default: 0)"
+      most_viewed_min_views_help: "Discussions must have at least this many views to appear in the list. Set to 0 for no threshold (default: 0)"
       cache_ttl_label: Cache Duration (minutes)
       cache_ttl_help: "Base duration of the backend data cache; set to 0 to disable caching entirely. A per-column duration, when set, takes precedence (default: 15)"
       recommend_ttl_label: Recommended Column Cache Duration (minutes)
@@ -24,10 +24,11 @@ lcoy-recommendations:
   forum:
     widget:
       col_recommended: Recommended
-      col_latest: Latest
+      col_latest: Latest Discussions
       col_most_viewed: Most Viewed
       load_error: "Failed to load discussions. Please try again."
       empty: "No discussions found."
+      retry: Try again
 
 core:
   admin:
