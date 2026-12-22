@@ -21,6 +21,7 @@ export default class RecommendationsWidget extends Widget {
   }
 
   applyData(result) {
+    this.hot = Array.isArray(result.recommended) ? result.recommended : [];
     this.latest = Array.isArray(result.latest) ? result.latest : [];
     this.mostViewed = Array.isArray(result.mostViewed) ? result.mostViewed : [];
   }
@@ -53,10 +54,11 @@ export default class RecommendationsWidget extends Widget {
     });
   }
 
-  renderSection(titleKey, discussions) {
+  renderSection(titleKey, icon, discussions) {
     return (
       <section className="RecommendationsWidget-section">
         <h3 className="FofWidgets-Widget-title RecommendationsWidget-sectionTitle">
+          <i className={`RecommendationsWidget-headingIcon ${icon}`} aria-hidden="true" />
           {app.translator.trans(titleKey)}
         </h3>
         <div className="RecommendationsWidget-panel">
@@ -67,6 +69,7 @@ export default class RecommendationsWidget extends Widget {
               {discussions.map((discussion) => (
                 <li className="RecommendationsWidget-item" key={discussion.id}>
                   <Link className="RecommendationsWidget-itemLink" href={app.route('discussion', { id: discussion.id, slug: discussion.slug })}>
+                    <i className="fas fa-caret-right RecommendationsWidget-caret" aria-hidden="true" />
                     {discussion.title}
                   </Link>
                 </li>
@@ -94,8 +97,9 @@ export default class RecommendationsWidget extends Widget {
 
     return (
       <div className="RecommendationsWidget-sections">
-        {this.renderSection('lcoy-recommendations.forum.widget.col_latest', this.latest)}
-        {this.renderSection('lcoy-recommendations.forum.widget.col_most_viewed', this.mostViewed)}
+        {this.renderSection('lcoy-recommendations.forum.widget.col_hot', 'fas fa-fire RecommendationsWidget-headingIcon--hot', this.hot)}
+        {this.renderSection('lcoy-recommendations.forum.widget.col_latest', 'fas fa-clock', this.latest)}
+        {this.renderSection('lcoy-recommendations.forum.widget.col_most_viewed', 'fas fa-chart-line', this.mostViewed)}
       </div>
     );
   }

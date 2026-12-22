@@ -32,7 +32,7 @@ use Illuminate\Support\Collection;
 class RecommendationsBuilder
 {
     /** 键名带版本号：升级导致数据结构变化时，旧键不会被误读，也无需人工清缓存 */
-    public const KEY_PREFIX = 'lcoy-recommendations:v2:';
+    public const KEY_PREFIX = 'lcoy-recommendations:v3:';
 
     /** 三栏键名（不含前缀）=> 该栏的独立 TTL 设置键（0 表示跟随基础缓存时长） */
     private const COLUMNS = [
@@ -41,15 +41,12 @@ class RecommendationsBuilder
         'mostViewed'  => 'most_viewed_ttl',
     ];
 
-    private const CANDIDATE_POOL     = 80;
-    private const RANDOM_POOL_FACTOR = 3;
     private const VIEW_COUNT_COLUMN  = 'view_count';
     private const SCHEMA_CACHE_KEY   = self::KEY_PREFIX.'has_view_count';
     private const SCHEMA_CACHE_TTL   = 3600;
 
     private const DEFAULTS = [
-        'recommend_count'       => 0,
-        'recommend_gravity'     => 1.5,
+        'hot_count'             => 10,
         'latest_count'          => 5,
         'most_viewed_count'     => 5,
         'most_viewed_min_views' => 0,
@@ -57,11 +54,10 @@ class RecommendationsBuilder
         'recommend_ttl'         => 0,
         'latest_ttl'            => 0,
         'most_viewed_ttl'       => 0,
-        'candidate_max_days'    => 60,
     ];
 
     private const SELECT_COLUMNS = [
-        'id', 'title', 'slug', 'comment_count', 'participant_count',
+        'id', 'title', 'slug', 'comment_count',
         'created_at', 'user_id',
     ];
 
@@ -228,9 +224,7 @@ class RecommendationsBuilder
         foreach (self::DEFAULTS as $key => $default) {
             $value = $this->settings->get('lcoy-recommendations.'.$key, (string) $default);
 
-            $cfg[$key] = is_float($default)
-                ? max(0.0, (float) $value)
-                : max(0, (int) $value);
+            $cfg[$key] = max(0, (int) $value);
         }
 
         return $cfg;
@@ -313,7 +307,7 @@ class RecommendationsBuilder
     private function build(string $column, array $cfg): Collection
     {
         return match ($column) {
-            'recommended' => $this->buildRecommended($cfg),
+            'recommended' => $this->buildHotDiscussions($cfg),
             'latest'      => $this->buildLatest($cfg),
             'mostViewed'  => $this->buildMostViewed($cfg),
             default       => new Collection(),
@@ -338,38 +332,20 @@ class RecommendationsBuilder
             : self::SELECT_COLUMNS;
     }
 
-    private function buildRecommended(array $cfg): Collection
+    private function buildHotDiscussions(array $cfg): Collection
     {
-        $limit = $cfg['recommend_count'];
-
+        $limit = $cfg['hot_count'];
         if ($limit <= 0) {
             return new Collection();
         }
 
-        $candidates = $this->publicQuery()
-            ->where('created_at', '>=', Carbon::now()->subDays(max(1, $cfg['candidate_max_days'])))
+        return $this->publicQuery()
             ->select($this->selectColumns())
+            ->orderBy('comment_count', 'desc')
             ->orderBy('created_at', 'desc')
-            ->limit(self::CANDIDATE_POOL)
+            ->orderBy('id', 'desc')
+            ->limit($limit)
             ->get();
-
-        $ranked   = HotnessCalculator::rank($candidates, $cfg['recommend_gravity']);
-        $topIds   = array_keys($ranked);
-        $poolSize = min(count($topIds), $limit * self::RANDOM_POOL_FACTOR);
-        $poolIds  = array_slice($topIds, 0, $poolSize);
-
-        shuffle($poolIds);
-
-        if (empty($poolIds)) {
-            return new Collection();
-        }
-
-        $pickedIds = array_slice($poolIds, 0, $limit);
-        $positions = array_flip($pickedIds);
-
-        return $candidates->filter(fn ($d) => isset($positions[$d->id]))
-            ->sortBy(fn ($d) => $positions[$d->id])
-            ->values();
     }
 
     private function buildLatest(array $cfg): Collection

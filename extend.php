@@ -17,6 +17,7 @@ use Flarum\Discussion\Event\Renamed;
 use Flarum\Discussion\Event\Restored;
 use Flarum\Discussion\Event\Started;
 use Flarum\Extend;
+use Flarum\Post\Event as PostEvent;
 use Flarum\Settings\Event\Saved as SettingsSaved;
 use Illuminate\Cache\Repository as CacheRepository;
 use Illuminate\Console\Scheduling\Event;
@@ -39,7 +40,7 @@ $refresh = function (array $columns = []): void {
 
     try {
         $isFirst = resolve(CacheRepository::class)
-            ->add('lcoy-recommendations:v2:warm-lock', 1, 300);
+            ->add(RecommendationsBuilder::KEY_PREFIX.'warm-lock', 1, 300);
     } catch (\Throwable) {
         $isFirst = true;
     }
@@ -78,8 +79,7 @@ return [
         ->get('/lcoy-recommendations', 'lcoy-recommendations.list', ListRecommendationsController::class),
 
     (new Extend\Settings())
-        ->default('lcoy-recommendations.recommend_count', 0)
-        ->default('lcoy-recommendations.recommend_gravity', 1.5)
+        ->default('lcoy-recommendations.hot_count', 10)
         ->default('lcoy-recommendations.latest_count', 5)
         ->default('lcoy-recommendations.most_viewed_count', 5)
         ->default('lcoy-recommendations.most_viewed_min_views', 0)
@@ -87,13 +87,16 @@ return [
         // 栏目级 TTL：0 表示跟随 cache_ttl，默认行为与仅用 cache_ttl 时完全一致
         ->default('lcoy-recommendations.recommend_ttl', 0)
         ->default('lcoy-recommendations.latest_ttl', 0)
-        ->default('lcoy-recommendations.most_viewed_ttl', 0)
-        ->default('lcoy-recommendations.candidate_max_days', 60),
+        ->default('lcoy-recommendations.most_viewed_ttl', 0),
 
     // 新帖发布只影响最新栏；标题变更、隐藏/删除/恢复影响全部栏目。
     // 设置变更（TTL、条数、重力因子等）同样立即失效并重新预热。
     (new Extend\Event())
-        ->listen(Started::class, fn () => $refresh(['latest']))
+        ->listen(Started::class, fn () => $refresh(['latest', 'recommended']))
+        ->listen(PostEvent\Posted::class, fn () => RecommendationsBuilder::forget(['recommended']))
+        ->listen(PostEvent\Hidden::class, fn () => RecommendationsBuilder::forget(['recommended']))
+        ->listen(PostEvent\Restored::class, fn () => RecommendationsBuilder::forget(['recommended']))
+        ->listen(PostEvent\Deleted::class, fn () => RecommendationsBuilder::forget(['recommended']))
         ->listen(Renamed::class, fn () => $refresh())
         ->listen(Hidden::class, fn () => $refresh())
         ->listen(Deleted::class, fn () => $refresh())

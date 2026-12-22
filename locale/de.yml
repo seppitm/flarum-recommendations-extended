@@ -1,6 +1,10 @@
 lcoy-recommendations:
   admin:
     settings:
+      hot_count_label: Anzahl heißer Diskussionen
+      hot_count_help: Zeigt die am häufigsten beantworteten Diskussionen an (Standard 10).
+      hot_ttl_label: Cache-Dauer für heiße Diskussionen (Minuten)
+      hot_ttl_help: 0 verwendet die allgemeine Cache-Dauer. Neue Antworten leeren diesen Cache.
       latest_count_label: Anzahl neuester Diskussionen
       latest_count_help: Legt fest, wie viele neue Diskussionen nach Erstellungsdatum angezeigt werden (Standard 5).
       most_viewed_count_label: Anzahl meistgelesener Diskussionen
@@ -15,6 +19,7 @@ lcoy-recommendations:
       most_viewed_ttl_help: 0 verwendet die allgemeine Cache-Dauer.
   forum:
     widget:
+      col_hot: Heiße Diskussionen
       col_latest: Neueste Diskussionen
       col_most_viewed: Meistgelesen
       load_error: Diskussionen konnten nicht geladen werden.

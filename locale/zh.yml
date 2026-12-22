@@ -1,6 +1,10 @@
 lcoy-recommendations:
   admin:
     settings:
+      hot_count_label: 热门讨论数量
+      hot_count_help: "按回复数量排序，默认显示 10 个讨论。"
+      hot_ttl_label: 热门讨论缓存时间（分钟）
+      hot_ttl_help: "0 使用基础缓存时间；新的回复会清除缓存。"
       recommend_count_label: 推荐帖子展示数量
       recommend_count_help: "推荐栏目展示条数，每次缓存过期后从高质量候选池中随机刷新（默认：5）"
       recommend_gravity_label: 重力因子
@@ -23,6 +27,7 @@ lcoy-recommendations:
       most_viewed_ttl_help: "热门栏的独立缓存时长，0 表示跟随「缓存时长」。与浏览量统计频率匹配即可，如 15（默认：0）"
   forum:
     widget:
+      col_hot: 热门讨论
       col_recommended: 推荐帖子
       col_latest: 最新帖子
       col_most_viewed: 热门浏览

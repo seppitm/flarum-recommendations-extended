@@ -1,6 +1,6 @@
 {
     "name": "lcoy/recommendations",
-    "description": "Compact Latest and Most Viewed discussion lists for Flarum, powered by FoF Forum Widgets Core",
+    "description": "Compact Hot, Latest and Most Viewed discussion lists for Flarum, powered by FoF Forum Widgets Core",
     "keywords": [
         "flarum",
         "extension",

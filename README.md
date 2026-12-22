@@ -4,9 +4,10 @@ A compact discussion widget for Flarum 2.1 using [FoF Forum Widgets Core](https:
 
 ## Features
 
-- Latest discussions and most viewed discussions in two vertically stacked sections.
+- Hot discussions, latest discussions and most viewed discussions in three vertically stacked sections.
+- Hot Discussions uses the original reply-count ordering from [justoverclock/hot-discussions](https://github.com/justoverclockl/hot-discussions) and imports its saved discussion limit when available.
 - Clickable discussion titles with wrapping for narrow sidebars, mobile screens and long titles.
-- Theme colors and native FoF widget styling, including dark mode.
+- Theme-colored links, compact list markers and native FoF widget panels, including dark mode.
 - English and German translations and configurable item counts, view threshold and cache duration.
 - Guest-visible discussions only, using the original Flarum visibility scopes. Most Viewed is sorted by view count, with creation date and ID for ties.
 
@@ -14,7 +15,7 @@ A compact discussion widget for Flarum 2.1 using [FoF Forum Widgets Core](https:
 
 ```sh
 composer config repositories.seppitm-recommendations git https://github.com/seppitm/flarum-recommendations-extended.git
-composer require lcoy/recommendations:1.9.2
+composer require lcoy/recommendations:1.9.3
 php flarum migrate
 php flarum cache:clear
 ```

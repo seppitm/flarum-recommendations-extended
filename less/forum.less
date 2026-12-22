@@ -12,15 +12,24 @@
   .RecommendationsWidget-sectionTitle {
     margin-block: 0 8px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 400;
     line-height: 1.4;
     color: var(--control-color);
+  }
+
+  .RecommendationsWidget-headingIcon {
+    margin-inline-end: 6px;
+    color: var(--control-color);
+
+    &--hot {
+      color: #e53935;
+    }
   }
 
   .RecommendationsWidget-panel {
     background: var(--control-bg);
     border-radius: var(--border-radius);
-    padding: 5px 12px;
+    padding: 12px;
   }
 
   .RecommendationsWidget-list {
@@ -32,18 +41,14 @@
   .RecommendationsWidget-item {
     margin: 0;
     min-width: 0;
-
-    & + .RecommendationsWidget-item {
-      border-block-start: 1px solid var(--body-bg);
-    }
+    padding-block: 1px;
   }
 
   .RecommendationsWidget-itemLink {
     display: block;
-    padding-block: 8px;
-    color: var(--heading-color);
+    color: var(--link-color);
     font-size: 13px;
-    line-height: 1.4;
+    line-height: 1.5;
     overflow-wrap: anywhere;
     text-decoration: none;
 
@@ -51,6 +56,11 @@
       color: var(--link-color);
       text-decoration: underline;
     }
+  }
+
+  .RecommendationsWidget-caret {
+    margin-inline-end: 5px;
+    color: var(--primary-color);
   }
 
   .RecommendationsWidget-empty, .RecommendationsWidget-error {

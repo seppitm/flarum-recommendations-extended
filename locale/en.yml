@@ -1,6 +1,10 @@
 lcoy-recommendations:
   admin:
     settings:
+      hot_count_label: Hot Discussions Count
+      hot_count_help: "Number of discussions with the most replies to display (default: 10)."
+      hot_ttl_label: Hot Discussions Cache Duration (minutes)
+      hot_ttl_help: "0 follows the base duration. New replies invalidate this cache."
       recommend_count_label: Recommended Discussions Count
       recommend_count_help: "How many discussions to show in the Recommended column. A new batch is randomly drawn from the quality-ranked pool whenever the cache expires (default: 5)"
       recommend_gravity_label: Gravity Factor
@@ -23,6 +27,7 @@ lcoy-recommendations:
       most_viewed_ttl_help: "Independent cache duration for the Most Viewed column; 0 follows the base duration. Matching your view-count update cadence is enough, e.g. 15 (default: 0)"
   forum:
     widget:
+      col_hot: Hot Discussions
       col_recommended: Recommended
       col_latest: Latest Discussions
       col_most_viewed: Most Viewed
